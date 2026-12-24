@@ -573,7 +573,7 @@
       <tr><td>テトリス</td><td>4（B2B中 5、B3B中 6）</td></tr>
       <tr><td>スピン シングル / ダブル / トリプル</td><td>2 / 4 / 6（B2B中 3 / 5 / 8、B3B中 3.5 / 6 / 9.5、miniは×0.25）</td></tr>
       <tr><td>コンボ</td><td>2連続目から倍率（シングル+15%/回、他+25%/回、上限12回分）＋3連続以上で+1</td></tr>
-      <tr><td>パーフェクトクリア</td><td>最低8（回数を重ねると+2ずつ、上限16）。盤面が空でも最下段でなければ半パフェで+4</td></tr>
+      <tr><td>パーフェクトクリア</td><td>最低8（回数を重ねると+2ずつ、上限16）。半パフェ+4: ミノの全行を消し、消したラインより上にブロックが残らず、最下段でない場合（下に積みが残っていても可。1ライン消しは残った最上段がおじゃま段のときだけ）</td></tr>
     </table>
     <p class="dim"><b>端数の扱い（本家準拠）:</b> 小数火力はコンボ・パフェ込みで計算したあと<b>切り捨て</b>て整数化し、
     その整数で相殺→送信します（単発シングル0.5やminiシングル0.5は0になり送れません。ダブル1.5は1、トリプル2.5は2）。
@@ -619,7 +619,7 @@
       <tr><td>コンボボーナス</td><td>連続消し1回目+0、2〜3回目+1、4〜5回目+2、6〜7回目+3、8〜10回目+4、11回目以降+5</td></tr>
     </table>
     <p class="dim"><b>B2B:</b> テトリス／Tスピン（mini含む）消しで継続し、通常消しで途切れます（カウンタ式ではありません）。
-    パフェはB2Bボーナス+1の対象外ですが、B2Bを途切れさせません（コンボボーナスはパフェにも加算）。
+    パフェはB2Bボーナス+1の対象外ですが、B2Bを途切れさせません（テトリス／TスピンのパフェではB2Bが開始・継続し、コンボボーナスはパフェにも加算）。
     Tスピン無消しはB2Bに影響しません。火力はすべて整数で、そのまま相殺→送信します。</p>
     <p class="dim"><b>Tスピン判定（ガイドライン式）:</b> Tミノで最後の操作が回転（左右移動・瞬間左右移動で取消。
     落下・ソフトドロップ・ハードドロップでは取消されません）、中心の4隅中3つ以上が埋まっていればTスピン。
@@ -1721,9 +1721,10 @@ function computeAttack(rule, o){
     var difficult = cc === 4 || o.spin;
     var atk;
     if (o.pc){
-      atk = 10; /* B2B+1は付かないが途切れない */
+      atk = 10; /* B2B+1は付かない。通常消しパフェでもB2Bは途切れず、
+                   テトリス／TスピンのパフェではB2Bが開始・継続する */
       return { atk:atk + comboBonusPPT(combo), atkRaw:atk + comboBonusPPT(combo),
-               exblock:0, b2b:o.b2bBefore, difficult:difficult };
+               exblock:0, b2b:difficult ? 1 : o.b2bBefore, difficult:difficult };
     }
     if (o.spin && o.mini) atk = 0; /* T-SPIN MINIはシングルのみ・火力0 */
     else if (o.spin) atk = [0,2,4,6][cc] || 6;
@@ -1828,13 +1829,34 @@ function judgeSpin(rule, mask, type, rot, px, py, spinLast, cc){
   return { spin:true, mini:miniT, dospin:dospin };
 }
 /* 配置結果からパフェ／半パフェを判定する共通処理。
-   empty=消去後に盤面が空、bottom=ミノ最下セルが最下段（Techmino CY==1） */
-function judgePC(rule, type, rot, cc, empty, bottom){
-  if (!empty || cc === 0) return { pc:false, halfPc:false };
-  if (rule === 'ppt2') return { pc:true, halfPc:false };
+   empty=消去後に盤面が空、bottom=ミノ最下セルが最下段（Techmino CY==1）。
+   Techmino本家（player.lua Player:drop の PC/HPC）は「盤面が空」ではなく
+   clear フラグ＝消したラインより上にブロックが残っていないこと、かつ
+   cc>=#CB（ミノ行列の全行を消したこと）が条件。最下段ならパフェ、
+   そうでなければ半パフェ（ただし1ライン消しは残った最上段がおじゃま段の
+   ときだけ）。つまり下に積みが残っていても、上部をきれいに消し切れば
+   半パフェ+4が付く。info={spanClear,topClear,topGarbage} は
+   pcJudgeInfo() で作る。info省略時は旧来のempty基準にフォールバック。 */
+function pcJudgeInfo(clearedYs, type, rot, maxCellY, aboveOccupied, topGarbage){
+  var height = matrixRows(type, rot);
+  var topY = maxCellY - height + 1;
+  var spanClear = clearedYs.length === height && topY >= 0 &&
+    clearedYs.every(function(y){ return y >= topY && y <= maxCellY; });
+  return { spanClear:spanClear, topClear:!aboveOccupied,
+           topGarbage:!!topGarbage };
+}
+function judgePC(rule, type, rot, cc, empty, bottom, info){
+  if (cc === 0) return { pc:false, halfPc:false };
+  if (rule === 'ppt2')
+    return empty ? { pc:true, halfPc:false } : { pc:false, halfPc:false };
   if (cc < matrixRows(type, rot)) return { pc:false, halfPc:false };
-  if (bottom) return { pc:true, halfPc:false };
-  if (cc > 1) return { pc:false, halfPc:true };
+  var topClear = info ? info.topClear : empty;
+  if (info && !info.spanClear) return { pc:false, halfPc:false };
+  if (!topClear) return { pc:false, halfPc:false };
+  if (bottom)
+    return empty ? { pc:true, halfPc:false } : { pc:false, halfPc:false };
+  if (cc > 1 || (info && info.topGarbage))
+    return { pc:false, halfPc:true };
   return { pc:false, halfPc:false };
 }
 /* ================= AI: 配置列挙（BFS）＋評価関数＋ビームサーチ ================= */
@@ -1992,15 +2014,24 @@ function applyPlacement(mask, pl, state, rule){
     if (c[1] > maxCellY) maxCellY = c[1];
     if (c[1]>=0 && c[1]<H){ m[c[1]] |= (1<<c[0]); if (m[c[1]]===fullMask()) touchedFull = true; }
   });
-  var kept = m, cc = 0, empty = false;
+  var kept = m, cc = 0, empty = false, clearedYs = [], topRemainY = -1;
   if (touchedFull){
+    m.forEach(function(row, ry){
+      if (row === fullMask()) clearedYs.push(ry);
+      else if (row && topRemainY < 0) topRemainY = ry;
+    });
     kept = m.filter(function(row){ return row !== fullMask(); });
     cc = H - kept.length;
     while (kept.length < H) kept.unshift(0);
     empty = kept.every(function(row){ return row===0; });
   }
   var judge = judgeSpin(rule, mask, pl.type, pl.rot, pl.x, pl.y, pl.spinLast, cc);
-  var pcj = judgePC(rule, pl.type, pl.rot, cc, empty, maxCellY === H - 1);
+  /* マスクにはおじゃま段の区別がないため topGarbage は false
+     （1ライン半パフェは自作AIの探索評価にだけ乗らない） */
+  var pcj = judgePC(rule, pl.type, pl.rot, cc, empty, maxCellY === H - 1,
+    pcJudgeInfo(clearedYs, pl.type, pl.rot, maxCellY,
+      topRemainY >= 0 && clearedYs.length > 0 && topRemainY < clearedYs[0],
+      false));
   var combo = cc > 0 ? state.combo + 1 : 0;
   var res = computeAttack(rule, { cc:cc, spin:judge.spin, mini:judge.mini,
     b2bBefore:state.b2b, combo:combo, pc:pcj.pc, halfPc:pcj.halfPc,
@@ -6606,8 +6637,13 @@ function lockPiece(match, p, autoLock){
   });
   p.pieces++;
   var keptRows = [], keptVis = [], clearedYs = [];
+  var topRemainY = -1, topRemainGarbage = false;
   for (var ry=0;ry<H;ry++){
     if (p.board[ry].some(function(v){ return !v; })){
+      if (topRemainY < 0 && p.board[ry].some(function(v){ return !!v; })){
+        topRemainY = ry;
+        topRemainGarbage = p.board[ry].indexOf('G') >= 0;
+      }
       keptRows.push(p.board[ry]); keptVis.push(vis[ry]);
     } else {
       clearedYs.push(ry);
@@ -6627,7 +6663,10 @@ function lockPiece(match, p, autoLock){
                  dur:match.custom.fall };
   var empty = cc > 0 && p.board.every(function(r){ return r.every(function(v){ return !v; }); });
   var judge = judgeSpin(rule, maskBefore, cur.type, cur.rot, cur.x, cur.y, cur.spinLast, cc);
-  var pcj = judgePC(rule, cur.type, cur.rot, cc, empty, maxCellY === H - 1);
+  var pcj = judgePC(rule, cur.type, cur.rot, cc, empty, maxCellY === H - 1,
+    pcJudgeInfo(clearedYs, cur.type, cur.rot, maxCellY,
+      topRemainY >= 0 && clearedYs.length > 0 && topRemainY < clearedYs[0],
+      topRemainGarbage));
   p.combo = cc > 0 ? p.combo + 1 : 0;
   var res = computeAttack(rule, { cc:cc, spin:judge.spin, mini:judge.mini,
     b2bBefore:p.b2b, combo:p.combo, pc:pcj.pc, halfPc:pcj.halfPc,
@@ -6692,7 +6731,7 @@ function lockPiece(match, p, autoLock){
   p.hoikoCombo = cc > 0
     ? (p.hoikoCombo < 0 ? 0 : p.hoikoCombo) + 1
     : (p.hoikoCombo > 0 ? -p.hoikoCombo : 0);
-  if (pcj.pc) p.hoikoBtb = cc >= 4 ? p.hoikoBtb + 1 : 0;
+  if (pcj.pc) p.hoikoBtb = (cc >= 4 || judge.spin) ? p.hoikoBtb + 1 : p.hoikoBtb;
   else if (cc > 0 && (cc === 4 || judge.spin)) p.hoikoBtb++;
   else if (cc > 0) p.hoikoBtb = 0;
   p.lastActionCode = cc === 0 ? 0 : pcj.pc ? 9 : cc === 4 ? 4
@@ -10164,7 +10203,8 @@ if (typeof document !== 'undefined' && document.getElementById('stage')) initDOM
 if (typeof module !== 'undefined' && module.exports){
   module.exports = { enumeratePlacements:enumeratePlacements, applyPlacement:applyPlacement,
     searchAI:searchAI, evaluateBoard:evaluateBoard, computeAttack:computeAttack,
-    judgeSpin:judgeSpin, judgePC:judgePC, comboBonusPPT:comboBonusPPT,
+    judgeSpin:judgeSpin, judgePC:judgePC, pcJudgeInfo:pcJudgeInfo,
+    comboBonusPPT:comboBonusPPT,
     kicksFor:kicksFor, matrixRows:matrixRows, nextCount:nextCount,
     makeMatch:makeMatch, startMatch:startMatch, lockPiece:lockPiece,
     hardDrop:hardDrop, tryRotate:tryRotate, tryMove:tryMove, stepDown:stepDown,
