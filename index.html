@@ -9,9 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="テトリスbot">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:,">
 <title>テトリスbot ウェブ版</title>
 <style>
   * { box-sizing: border-box; }
@@ -249,7 +247,7 @@
     border-radius: 4px; padding: 0 5px; font-family: inherit; font-size: 13px;
   }
 </style>
-</head>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"></head>
 <body>
 <div id="gameRoot">
 <div id="toolbar">
@@ -277,7 +275,7 @@
   <span class="grp editBtnGrp"><button id="btnEdit" type="button">✎ ボタン編集</button></span>
   <span class="grp editGrp" id="editGrp" hidden>
     <button id="btnSizeDown" type="button" title="選択中のボタンを小さく">大きさ −</button>
-    <input type="range" id="vkSize" min="40" max="170" step="1" value="113" aria-label="選択中のボタンの大きさ（画面長辺に対する直径パーセントの10倍）">
+    <input type="range" id="vkSize" min="40" max="170" step="1" value="121" aria-label="選択中のボタンの大きさ（画面長辺に対する直径パーセントの10倍）">
     <button id="btnSizeUp" type="button" title="選択中のボタンを大きく">＋</button>
     <button id="btnVkReset" type="button">リセット</button>
     <button id="btnEditDone" type="button">完了</button>
@@ -368,10 +366,13 @@
     （配置はこの端末に保存され、Techmino実機配置／左右反転それぞれ別々に保持。リセットでその配置だけ初期位置に戻ります。
     初期配置はTechmino実機のカスタム配置と同じ十字クラスタ（左が移動・ハード／ソフト、右がホールド・回転）で、
     ボタンの中心位置と大きさは、実際に見えている領域（visualViewport）に対する
-    固定割合（中心は実機スクショの割合、直径は長辺の11.3%）です。ブラウザのバナーや
+    固定割合（中心は実機スクショの割合、直径は長辺の12.1%、塗りは薄く透明で輪郭とアイコンが見える程度）です。ブラウザのバナーや
     アドレスバーで表示領域が削れても、縦持ち回転表示でも、この割合は変わりません。
-    盤面側が調整される側で、ボタンと重ならない範囲で最大になるよう盤面の大きさを
-    自動で決めます（必要なら盤面が小さくなります）。ボタン編集で動かした位置・大きさも
+    自分の盤面はTechmino実機並みに中央へ大きく置き、高さは表示領域の93%まで
+    最大化します（HOLDは盤面左、NEXTは盤面右。相手盤面は上隅にミニ表示され、
+    攻撃・REN・B2B・think時間はその近くに出ます）。ボタンが盤面端に半透明で
+    重なるのはTechminoでも同じで、ボタンの位置・大きさは盤面のために変わりません。
+    ボタン編集で動かした位置・大きさも
     割合として保存され、以後も同じ割合に固定されます。リセットで初期割合に戻ります。
     縦持ち回転表示や高さの低い横画面ではツールバーは
     初期状態で折りたたまれ、左側の「☰」ボタンで開けます）。
@@ -394,7 +395,7 @@
     前進させ、おじゃま受領や配置不一致のときは盤面を再同期します。レベルは
     探索展開予算／手間隔（目標pps）で調整します: Lv1=展開5・0.6pps、Lv2=展開20・1.0pps、
     Lv3=展開50・1.5pps、Lv4=展開150・2.2pps、Lv5=展開300・3.2pps。
-    think時間は盤面下に表示され、時間予算を超えると展開数を自動で落とします。
+    think時間は相手ミニ盤面の下に表示され、時間予算を超えると展開数を自動で落とします。
     初期化に失敗した場合は自作AIへ自動フォールバックし、その旨を表示します。</p>
     <p class="dim">出所と権利: Cold ClearはMinusKelvin氏作で、ライセンスはMPL-2.0です
     （180度回転パッチ入りのフォークをWASM化。ラッパ部分は自前実装）。
@@ -438,7 +439,7 @@
     相殺待ち判断込み）。レベルはビーム幅／深さ／時間予算／手間隔（目標pps）で調整します:
     Lv1=幅10・深さ7・0.6pps、Lv2=幅30・深さ10・1.0pps、Lv3=幅70・深さ12・1.5pps、
     Lv4=幅110・深さ14・2.2pps、Lv5=幅150・深さ14・3.2pps（本家設定）。
-    think時間は盤面下に表示され、時間予算を超えるとビームを自動で落とします。
+    think時間は相手ミニ盤面の下に表示され、時間予算を超えるとビームを自動で落とします。
     初期化に失敗した場合は自作AIへ自動フォールバックし、その旨を表示します。</p>
     <p class="dim">出所と権利: Hoikoはうかん氏作のフリーウェアで、移植版は
     souta-lab/attax の独立再実装です（AttaxのAGPL対象外と明記され、Hoiko自体の
@@ -6663,20 +6664,25 @@ function updateMatch(match){
 /* ================= 描画・タッチ・キーボード ================= */
 /* 絶対配置レイアウト: 仮想ボタンは可視領域に対する固定割合で置く。
    中心は横画面基準で fx=長辺方向の割合、fy=短辺方向の割合、
-   直径は長辺の11.3%（小ボタン5.625%）で固定し、可視領域が
+   直径は長辺の12.1%（小ボタン約6.0%）で固定し、可視領域が
    バナー・アドレスバーで削れても、回転表示でも割合は変えない。
    ステージ座標はSTAGE_H=720固定、STAGE_W=720×可視アスペクトとし、
    canvasを表示領域いっぱいに貼ることで、ステージ上の割合が
-   そのまま画面上の割合になる。盤面側が調整される側で、ボタンと
-   重ならない範囲で最大のセルサイズを探索し、必要なら盤面を
-   小さくする（HOLD/NEXT/ゲージ/統計を含むブロック全体で判定）。 */
+   そのまま画面上の割合になる。
+   盤面はTechmino実機並みに大きく: 自分の盤面を中央に置き、高さは
+   ステージ高さの93%（ボタンクラスタの間に入る幅）まで最大化する。
+   HOLDは盤面左、NEXTは盤面右に縦列で置く。相手盤面は上隅に
+   ミニ表示し、攻撃・REN・B2B・think時間はその近くに残す。
+   ボタンが盤面端に半透明で重なるのはTechminoでも同じなので許容し、
+   ボタンの割合・直径は盤面のために変えない。 */
 var STAGE_W = 1560, STAGE_H = 720;
-var CELL = 28, BOARD_W = CELL*10, BOARD_H = CELL*20, BOARD_Y = 96;
-var BOARD_X = [492, 804];
+var CELL = 33.48, BOARD_W = CELL*10, BOARD_H = CELL*20, BOARD_Y = 42;
+var BOARD_X = [612, 1380];
+var OWN = null, OPP = null; /* computeLayoutが埋める盤面ジオメトリ */
 var LAYOUT = { fit:false, btnD:176, clusterCx:324, clusterCy:521,
-               blockLeft:424, blockRight:1136, blockTop:10, blockBottom:710 };
-var VK_R_FRAC = 0.0565;         /* 主ボタン半径 = 長辺の5.65%（直径11.3%） */
-var VK_SMALL_R_FRAC = 0.028125; /* 小ボタン半径（直径5.625%） */
+               blockLeft:524, blockRight:1028, blockTop:42, blockBottom:712 };
+var VK_R_FRAC = 0.0605;         /* 主ボタン半径 = 長辺の6.05%（直径12.1%、Techmino実寸） */
+var VK_SMALL_R_FRAC = 0.0301;   /* 小ボタン半径（直径約6.0%） */
 var VK_DEFS = [
   ['left','←','左'], ['right','→','右'], ['hard','⤓','ハード'],
   ['soft','↓','ソフト'], ['hold','⇄','ホールド'], ['rotR','⟳','右回転'],
@@ -6742,55 +6748,55 @@ function computeLayout(availW, availH, fit){
   STAGE_W = (fit && availW > 0 && availH > 0)
     ? Math.round(720 * availW / availH) : 1560;
   buildVKBase();
-  var buttons = layoutButtons();
-  var best = null;
-  for (var c = 28; c >= 11 && !best; c -= 0.25){
-    var ms = boardScale(c);
-    var blockW = 20*c + 152*ms, blockH = 20*c + 140*ms;
-    if (blockW > STAGE_W-8 || blockH > STAGE_H-8) continue;
-    var centerLeft = (STAGE_W-blockW)/2;
-    var lefts = [centerLeft], tops = [6];
-    buttons.forEach(function(b){
-      lefts.push(b.x+b.r+6, b.x-b.r-6-blockW);
-      tops.push(b.y+b.r+6, b.y-b.r-6-blockH);
-    });
-    tops.push((STAGE_H-blockH)/2, STAGE_H-blockH-6);
-    var combos = [];
-    lefts.forEach(function(l){
-      l = Math.max(4, Math.min(STAGE_W-blockW-4, l));
-      tops.forEach(function(t){
-        t = Math.max(4, Math.min(STAGE_H-blockH-4, t));
-        combos.push({ left:l, top:t,
-          penalty: Math.abs(l-centerLeft)/STAGE_W*2 + t/STAGE_H });
-      });
-    });
-    combos.sort(function(a,b){ return a.penalty-b.penalty; });
-    for (var i=0; i<combos.length && !best; i++){
-      var cb = combos[i], clear = true;
-      for (var j=0; j<buttons.length; j++)
-        if (!rectCircleClear(cb.left, cb.top, blockW, blockH, buttons[j], 6)){
-          clear = false; break;
-        }
-      if (clear)
-        best = { cell:c, ms:ms, left:cb.left, top:cb.top,
-                 blockW:blockW, blockH:blockH };
-    }
-  }
-  if (!best){ /* 極端に狭い領域では最小セルで中央上寄せ（重なりは避けられない） */
-    var fc = 11, fms = boardScale(fc);
-    var fw = 20*fc+152*fms, fh = 20*fc+140*fms;
-    best = { cell:fc, ms:fms, left:Math.max(4,(STAGE_W-fw)/2), top:6,
-             blockW:fw, blockH:fh };
-  }
-  CELL = best.cell; BOARD_W = CELL*10; BOARD_H = CELL*20;
-  BOARD_X = [best.left + 68*best.ms,
-             best.left + 100*best.ms + 10*CELL];
-  BOARD_Y = best.top + 86*best.ms;
   var mirrored = (typeof vkPreset !== 'undefined' && vkPreset==='mirrored');
+  /* 自分の盤面: 中央、高さはステージの93%。上には出現行1段分と
+     HOLD/NEXTラベルの余白、下端は画面下近くまで使う。
+     幅はボタンクラスタ内側の間隔（長辺の約29.1%）に収まる:
+     盤面幅=長辺の約21.5%（1560基準）で、通常の横画面・回転表示
+     （アスペクト1.6以上）ではクラスタの間に収まる。極端に狭い
+     アスペクトでは高さを優先し、半透明ボタンが端に重なる。 */
+  var cell = STAGE_H * 0.93 / 20;
+  var bw = cell * 10, bh = cell * 20;
+  var bx = (STAGE_W - bw) / 2;
+  var by = STAGE_H - bh - 8;
+  OWN = { x:bx, y:by, w:bw, h:bh, cell:cell,
+          holdX:bx-88, holdY:by+20, holdW:76, holdH:62,
+          nextX:bx+bw+12, nextY:by+20, nextW:68, nextSlotH:64,
+          gaugeX:bx-10, statsRight:bx-16, statsTop:by+118 };
+  /* 相手盤面: 上隅にミニ表示。func2（再戦小ボタン）と反対側の隅に
+     置く（default=右上、mirrored=左上。左上は☰メニューと重ならない
+     よう少し内側へ）。横にHOLD＋NEXTの細い列を付ける。 */
+  var oppCell = STAGE_W >= 1350 ? 13 : STAGE_W >= 1150 ? 11.5
+              : STAGE_W >= 1000 ? 10 : 9;
+  var ow = oppCell * 10, oh = oppCell * 20;
+  var sideW = Math.max(34, oppCell * 3.2);
+  var oy = 36;
+  var ox, sideX, gaugeX, blockLeft, blockRight;
+  if (!mirrored){
+    blockRight = STAGE_W - 14;
+    sideX = blockRight - sideW;
+    ox = sideX - 6 - ow;
+    gaugeX = ox - 9;
+    blockLeft = gaugeX;
+  } else {
+    blockLeft = 104;
+    gaugeX = blockLeft;
+    ox = gaugeX + 9;
+    sideX = ox + ow + 6;
+    blockRight = sideX + sideW;
+  }
+  OPP = { x:ox, y:oy, w:ow, h:oh, cell:oppCell, sideX:sideX,
+          sideW:sideW, gaugeX:gaugeX, mirrored:mirrored,
+          blockLeft:blockLeft, blockRight:blockRight };
+  CELL = cell; BOARD_W = bw; BOARD_H = bh;
+  BOARD_X = [bx, ox];
+  BOARD_Y = by;
   LAYOUT = { fit:!!fit, btnD:2*VK_R_FRAC*STAGE_W,
     clusterCx:(mirrored?0.783:0.217)*STAGE_W, clusterCy:0.723*STAGE_H,
-    blockLeft:best.left, blockRight:best.left+best.blockW,
-    blockTop:best.top, blockBottom:best.top+best.blockH };
+    blockLeft:OWN.holdX, blockRight:OWN.nextX+OWN.nextW,
+    blockTop:by, blockBottom:by+bh,
+    own:{ x:bx, y:by, w:bw, h:bh, cell:cell, heightFrac:bh/STAGE_H },
+    opp:{ x:ox, y:oy, w:ow, h:oh, cell:oppCell } };
   return LAYOUT;
 }
 computeLayout(1560, 720, false);
@@ -6971,64 +6977,60 @@ function drawMiniPiece(ctx, type, cx, cy, cell, dim){
   });
   ctx.globalAlpha = 1;
 }
-function drawPlayer(ctx, p, idx){
-  var bx = BOARD_X[idx], by = BOARD_Y;
-  var MS = boardScale(CELL); /* HOLD/NEXT/ゲージ/統計の縮小率 */
-  // 名前
-  ctx.fillStyle = idx===0 ? '#9fd8ff' : '#ffb3ba';
-  ctx.font = 'bold ' + Math.max(12, 21*MS) + 'px sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  var aiName = match.rule === 'ppt2'
+function aiDisplayName(){
+  return (match.rule === 'ppt2'
     ? (hoikoState === 'failed' ? '自作AI Lv' : 'Hoiko Lv')
-    : (ccState === 'failed' ? '自作AI Lv' : 'Cold Clear Lv');
-  ctx.fillText(idx===0 ? 'あなた' : aiName + match.aiLevel, bx, by-74*MS);
-  // HOLD（盤面上） / NEXT（盤面脇に縦6個）
-  ctx.fillStyle = '#93a0ba';
-  ctx.font = Math.max(9, 13*MS) + 'px sans-serif';
-  ctx.fillText('HOLD', bx+68*MS, by-31*MS);
-  ctx.strokeStyle = '#39445e'; ctx.lineWidth = 1;
-  ctx.strokeRect(bx, by-56*MS, 58*MS, 48*MS);
-  drawMiniPiece(ctx, p.hold, bx+29*MS, by-32*MS, 11*MS, !p.canHold);
-  var nx = idx===0 ? bx-52*MS : bx+BOARD_W+12*MS; // NEXT列の左端
-  ctx.fillStyle = '#93a0ba'; ctx.textAlign='center';
-  ctx.fillText('NEXT', nx+20*MS, by-12*MS);
-  ctx.textAlign = 'left';
-  for (var ni=0; ni<nextCount(match.rule); ni++){
-    var sy = by + ni*46*MS;
-    ctx.strokeStyle = ni===0 ? '#5a6a8f' : '#232b40';
-    ctx.strokeRect(nx, sy, 40*MS, 42*MS);
-    drawMiniPiece(ctx, p.queue[ni], nx+20*MS, sy+21*MS,
-                  (ni===0?9.5:8.5)*MS, false);
+    : (ccState === 'failed' ? '自作AI Lv' : 'Cold Clear Lv')) + match.aiLevel;
+}
+function statTexts(p, idx){
+  var ren = Math.max(0, p.combo-1);
+  var b2bOn, b2bTxt;
+  if (match.rule === 'ppt2'){
+    b2bOn = p.b2b > 0;
+    b2bTxt = 'B2B' + (b2bOn ? '●' : '');
+  } else {
+    b2bOn = p.b2b >= 50;
+    b2bTxt = (p.b2b > 800 ? 'B3B ' : 'B2B ') + Math.round(p.b2b);
   }
-  // おじゃまゲージ
+  var secs = Math.max(1, match.frame/60);
+  var line2 = p.pieces + '手 ' + (p.pieces/secs).toFixed(2) + '/秒';
+  if (idx===1) line2 += ' think ' + p.thinkMs.toFixed(0) + 'ms';
+  return { ren:ren, renTxt:ren>0 ? ren+' REN' : '- REN',
+           b2bOn:b2bOn, b2bTxt:b2bTxt, atkTxt:'攻撃 ' + p.atkTotal,
+           line2:line2 };
+}
+function drawGauge(ctx, p, gx, by, bh, gw, numSize){
   var pend = pendingTotal(p);
-  var gaugeX = idx===0 ? bx-68*MS : bx-16*MS;
   ctx.fillStyle = '#232b40';
-  ctx.fillRect(gaugeX, by, 9*MS, BOARD_H);
+  ctx.fillRect(gx, by, gw, bh);
   if (pend > 0){
-    var ph = Math.min(1, pend/20) * BOARD_H;
+    var ph = Math.min(1, pend/20) * bh;
     ctx.fillStyle = '#ef4040';
-    ctx.fillRect(gaugeX, by+BOARD_H-ph, 9*MS, ph);
+    ctx.fillRect(gx, by+bh-ph, gw, ph);
     ctx.fillStyle = '#ff8080';
-    ctx.font = 'bold ' + Math.max(10, 15*MS) + 'px sans-serif';
-    ctx.textAlign='center';
-    ctx.fillText(String(Math.ceil(pend)), gaugeX+4.5*MS, by-14*MS);
+    ctx.font = 'bold ' + numSize + 'px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String(Math.ceil(pend)), gx+gw/2, by-14);
     ctx.textAlign = 'left';
   }
-  // 盤面
+}
+/* 盤面本体（背景・格子・ミノ・ゴースト・落下軌跡・ポップアップ）。
+   自分（大）と相手（ミニ）でセルサイズだけ変えて共用する。 */
+function drawBoardCells(ctx, p, bx, by, cell){
+  var bw = cell*10, bh = cell*20;
   ctx.fillStyle = '#0a0d14';
-  ctx.fillRect(bx, by, BOARD_W, BOARD_H);
-  ctx.strokeStyle = '#2c3752'; ctx.lineWidth = 2;
-  ctx.strokeRect(bx, by, BOARD_W, BOARD_H);
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#2c3752'; ctx.lineWidth = Math.max(1, cell/14);
+  ctx.strokeRect(bx, by, bw, bh);
   ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
   for (var gx=1; gx<10; gx++){
-    ctx.beginPath(); ctx.moveTo(bx+gx*CELL, by); ctx.lineTo(bx+gx*CELL, by+BOARD_H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx+gx*cell, by); ctx.lineTo(bx+gx*cell, by+bh); ctx.stroke();
   }
   for (var gy=1; gy<20; gy++){
-    ctx.beginPath(); ctx.moveTo(bx, by+gy*CELL); ctx.lineTo(bx+BOARD_W, by+gy*CELL); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, by+gy*cell); ctx.lineTo(bx+bw, by+gy*cell); ctx.stroke();
   }
   ctx.save();
-  ctx.beginPath(); ctx.rect(bx, by-CELL*2, BOARD_W, BOARD_H+CELL*2); ctx.clip();
+  ctx.beginPath(); ctx.rect(bx, by-cell*2, bw, bh+cell*2); ctx.clip();
   /* ハードドロップの落下軌跡（盤面セルの下に敷く） */
   var fxAge = p.hardFx ? match.frame - p.hardFx.startFrame : 999;
   var fxT = p.hardFx ? Math.max(0, 1 - fxAge / p.hardFx.duration) : 0;
@@ -7037,24 +7039,24 @@ function drawPlayer(ctx, p, idx){
     ctx.fillStyle = COLORS[p.hardFx.type];
     ROTS[p.hardFx.type][p.hardFx.rot].forEach(function(c){
       var top = p.hardFx.fromY + c[1], bot = p.hardFx.toY + c[1];
-      ctx.fillRect(bx + (p.hardFx.x + c[0]) * CELL + 3,
-                   by + (top - VIS) * CELL,
-                   CELL - 6, (bot - top) * CELL);
+      ctx.fillRect(bx + (p.hardFx.x + c[0]) * cell + 3,
+                   by + (top - VIS) * cell,
+                   cell - 6, (bot - top) * cell);
     });
     ctx.globalAlpha = 1;
   }
   for (var y=VIS; y<H; y++) for (var x=0; x<W; x++){
     var v = p.board[y][x];
-    if (v) drawCell(ctx, bx+x*CELL, by+(y-VIS)*CELL, CELL, COLORS[v], false);
+    if (v) drawCell(ctx, bx+x*cell, by+(y-VIS)*cell, cell, COLORS[v], false);
   }
   /* 着地フラッシュ（ロックしたセルの白い残光） */
   if (p.hardFx && fxT > 0){
     ctx.globalAlpha = 0.55 * fxT;
     ctx.fillStyle = '#ffffff';
     ROTS[p.hardFx.type][p.hardFx.rot].forEach(function(c){
-      ctx.fillRect(bx + (p.hardFx.x + c[0]) * CELL + 1,
-                   by + (p.hardFx.toY + c[1] - VIS) * CELL + 1,
-                   CELL - 2, CELL - 2);
+      ctx.fillRect(bx + (p.hardFx.x + c[0]) * cell + 1,
+                   by + (p.hardFx.toY + c[1] - VIS) * cell + 1,
+                   cell - 2, cell - 2);
     });
     ctx.globalAlpha = 1;
   }
@@ -7063,7 +7065,7 @@ function drawPlayer(ctx, p, idx){
       var gy2 = ghostYBoard(p.board, p.cur);
       var ghostColor = SETTINGS.ghostType === 'gray' ? '#8a93a6' : COLORS[p.cur.type];
       ROTS[p.cur.type][p.cur.rot].forEach(function(c){
-        drawCell(ctx, bx+(p.cur.x+c[0])*CELL, by+(gy2+c[1]-VIS)*CELL, CELL, ghostColor, true);
+        drawCell(ctx, bx+(p.cur.x+c[0])*cell, by+(gy2+c[1]-VIS)*cell, cell, ghostColor, true);
       });
     }
     /* 前フレーム位置から現在位置へ補間して描く（同一ミノ・同一回転のときだけ。
@@ -7084,53 +7086,108 @@ function drawPlayer(ctx, p, idx){
           ctx.globalAlpha = 0.16 * f;
           ctx.fillStyle = COLORS[p.cur.type];
           ROTS[p.cur.type][p.cur.rot].forEach(function(c){
-            ctx.fillRect(bx + (prev.x + (p.cur.x - prev.x) * f + c[0]) * CELL + 2,
-                         by + (prev.y + (p.cur.y - prev.y) * f + c[1] - VIS) * CELL + 2,
-                         CELL - 4, CELL - 4);
+            ctx.fillRect(bx + (prev.x + (p.cur.x - prev.x) * f + c[0]) * cell + 2,
+                         by + (prev.y + (p.cur.y - prev.y) * f + c[1] - VIS) * cell + 2,
+                         cell - 4, cell - 4);
           });
         }
         ctx.globalAlpha = 1;
       }
     }
     ROTS[p.cur.type][p.cur.rot].forEach(function(c){
-      drawCell(ctx, bx+(dispX+c[0])*CELL, by+(dispY+c[1]-VIS)*CELL, CELL, COLORS[p.cur.type], false);
+      drawCell(ctx, bx+(dispX+c[0])*cell, by+(dispY+c[1]-VIS)*cell, cell, COLORS[p.cur.type], false);
     });
   }
   ctx.restore();
-  // ポップアップ
   if (p.popupTimer > 0){
     ctx.globalAlpha = Math.min(1, p.popupTimer/30);
     ctx.fillStyle = '#ffd479';
-    ctx.font = 'bold ' + Math.max(14, 24*MS) + 'px sans-serif';
-    ctx.textAlign='center';
-    ctx.fillText(p.popup, bx+BOARD_W/2, by+BOARD_H*0.38);
+    ctx.font = 'bold ' + Math.max(12, cell*0.78) + 'px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(p.popup, bx+bw/2, by+bh*0.38);
     ctx.globalAlpha = 1;
   }
-  // 統計
+}
+/* 自分の盤面: 中央に大きく。HOLD左・NEXT右（Techmino風）、
+   統計はHOLDの下の空きに縦に積む。 */
+function drawMainPlayer(ctx, p){
+  var g = OWN;
+  ctx.textBaseline = 'middle';
+  // HOLD（盤面左上）
+  ctx.fillStyle = '#93a0ba'; ctx.font = '13px sans-serif';
   ctx.textAlign = 'center';
-  ctx.font = Math.max(10, 16*MS) + 'px sans-serif';
-  var SX = CELL/28; /* 統計の横位置は盤面幅に比例させる */
-  var ren = Math.max(0, p.combo-1);
-  var b2bOn, b2bTxt;
-  if (match.rule === 'ppt2'){
-    b2bOn = p.b2b > 0;
-    b2bTxt = 'B2B' + (b2bOn ? '●' : '');
-  } else {
-    b2bOn = p.b2b >= 50;
-    b2bTxt = (p.b2b > 800 ? 'B3B ' : 'B2B ') + Math.round(p.b2b);
-  }
-  ctx.fillStyle = ren>0 ? '#ffd479' : '#5d6a86';
-  ctx.fillText(ren>0 ? ren+' REN' : '- REN', bx+38*SX, by+BOARD_H+22*MS);
-  ctx.fillStyle = b2bOn ? '#ff9d5c' : '#5d6a86';
-  ctx.fillText(b2bTxt, bx+108*SX, by+BOARD_H+22*MS);
-  ctx.fillStyle = '#c8d2e6';
-  ctx.fillText('攻撃 ' + p.atkTotal, bx+182*SX, by+BOARD_H+22*MS);
+  ctx.fillText('HOLD', g.holdX+g.holdW/2, g.y+8);
+  ctx.strokeStyle = '#39445e'; ctx.lineWidth = 1;
+  ctx.strokeRect(g.holdX, g.holdY, g.holdW, g.holdH);
+  drawMiniPiece(ctx, p.hold, g.holdX+g.holdW/2, g.holdY+g.holdH/2, 13, !p.canHold);
+  // NEXT（盤面右に縦列）
   ctx.fillStyle = '#93a0ba';
-  ctx.font = Math.max(9, 14*MS) + 'px sans-serif';
-  var secs = Math.max(1, match.frame/60);
-  var line2 = p.pieces + '手 / ' + (p.pieces/secs).toFixed(2) + '手/秒';
-  if (idx===1) line2 += ' / think ' + p.thinkMs.toFixed(0) + 'ms';
-  ctx.fillText(line2, bx+BOARD_W/2, by+BOARD_H+46*MS);
+  ctx.fillText('NEXT', g.nextX+g.nextW/2, g.y+8);
+  for (var ni=0; ni<nextCount(match.rule); ni++){
+    var sy = g.nextY + ni*g.nextSlotH;
+    ctx.strokeStyle = ni===0 ? '#5a6a8f' : '#232b40';
+    ctx.strokeRect(g.nextX, sy, g.nextW, g.nextSlotH-4);
+    drawMiniPiece(ctx, p.queue[ni], g.nextX+g.nextW/2, sy+(g.nextSlotH-4)/2,
+                  ni===0 ? 13 : 11.5, false);
+  }
+  drawGauge(ctx, p, g.gaugeX, g.y, g.h, 6, 15);
+  drawBoardCells(ctx, p, g.x, g.y, g.cell);
+  // 名前・統計（HOLDの下、盤面左の空き）
+  var st = statTexts(p, 0);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#9fd8ff'; ctx.font = 'bold 21px sans-serif';
+  ctx.fillText('あなた', g.statsRight, g.statsTop);
+  ctx.font = '19px sans-serif';
+  ctx.fillStyle = st.ren>0 ? '#ffd479' : '#5d6a86';
+  ctx.fillText(st.renTxt, g.statsRight, g.statsTop+38);
+  ctx.fillStyle = st.b2bOn ? '#ff9d5c' : '#5d6a86';
+  ctx.fillText(st.b2bTxt, g.statsRight, g.statsTop+70);
+  ctx.fillStyle = '#c8d2e6';
+  ctx.fillText(st.atkTxt, g.statsRight, g.statsTop+102);
+  ctx.fillStyle = '#93a0ba'; ctx.font = '15px sans-serif';
+  ctx.fillText(st.line2, g.statsRight, g.statsTop+132);
+  ctx.textAlign = 'left';
+}
+/* 相手盤面: 上隅にミニ表示。横にHOLD＋NEXT列、下に統計。 */
+function drawOpponent(ctx, p){
+  var g = OPP;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffb3ba'; ctx.font = 'bold 17px sans-serif';
+  /* 名前は盤面の上だけに置き、横列のHOLDラベルと重ねない */
+  ctx.textAlign = g.mirrored ? 'left' : 'right';
+  ctx.fillText(aiDisplayName(), g.mirrored ? g.x : g.x+g.w, 20);
+  ctx.fillStyle = '#93a0ba'; ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('HOLD', g.sideX+g.sideW/2, 20);
+  var holdH = g.cell*3.4;
+  ctx.strokeStyle = '#39445e'; ctx.lineWidth = 1;
+  ctx.strokeRect(g.sideX, g.y, g.sideW, holdH);
+  drawMiniPiece(ctx, p.hold, g.sideX+g.sideW/2, g.y+holdH/2,
+                g.cell*0.62, !p.canHold);
+  var n = nextCount(match.rule);
+  var slotH = n > 0 ? (g.h - holdH) / n : 0;
+  for (var ni=0; ni<n; ni++){
+    var sy = g.y + holdH + ni*slotH;
+    ctx.strokeStyle = ni===0 ? '#5a6a8f' : '#232b40';
+    ctx.strokeRect(g.sideX, sy, g.sideW, slotH-2);
+    drawMiniPiece(ctx, p.queue[ni], g.sideX+g.sideW/2, sy+(slotH-2)/2,
+                  g.cell*(ni===0 ? 0.55 : 0.48), false);
+  }
+  drawGauge(ctx, p, g.gaugeX, g.y, g.h, 5, 12);
+  drawBoardCells(ctx, p, g.x, g.y, g.cell);
+  var st = statTexts(p, 1);
+  ctx.textAlign = g.mirrored ? 'left' : 'right';
+  var sx = g.mirrored ? g.blockLeft : g.blockRight;
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = '#c8d2e6';
+  ctx.fillText(st.renTxt + '  ' + st.b2bTxt + '  ' + st.atkTxt,
+               sx, g.y+g.h+16);
+  ctx.fillStyle = '#93a0ba'; ctx.font = '13px sans-serif';
+  ctx.fillText(st.line2, sx, g.y+g.h+38);
+  ctx.textAlign = 'left';
+}
+function drawPlayer(ctx, p, idx){
+  if (idx===0) drawMainPlayer(ctx, p); else drawOpponent(ctx, p);
 }
 function drawVK(ctx){
   var now = performance.now();
@@ -7140,13 +7197,15 @@ function drawVK(ctx){
     var selected = VK_EDIT && vkSelected === b.act;
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
-    ctx.fillStyle = selected ? 'rgba(255,212,121,0.38)'
-      : pressed ? 'rgba(255,255,255,0.42)'
-      : VK_EDIT ? 'rgba(255,212,121,0.16)' : 'rgba(255,255,255,0.10)';
+    /* 塗りはTechmino風に薄く透明化し、盤面に重なっても盤面が見える。
+       輪郭とアイコンは見える濃さに保つ（押下時は少し濃く）。 */
+    ctx.fillStyle = selected ? 'rgba(255,212,121,0.30)'
+      : pressed ? 'rgba(255,255,255,0.22)'
+      : VK_EDIT ? 'rgba(255,212,121,0.14)' : 'rgba(255,255,255,0.025)';
     ctx.fill();
     ctx.strokeStyle = selected ? '#ffd479'
       : VK_EDIT ? 'rgba(255,212,121,0.75)'
-      : 'rgba(255,255,255,' + (pressed?0.85:0.3) + ')';
+      : 'rgba(255,255,255,' + (pressed?0.9:0.38) + ')';
     ctx.lineWidth = selected ? 6 : 3;
     if (VK_EDIT && !selected && ctx.setLineDash) ctx.setLineDash([10,7]);
     ctx.stroke();
@@ -7161,7 +7220,7 @@ function drawVK(ctx){
     }
     ctx.beginPath();
     ctx.arc(b.x, b.y, Math.max(8,b.r-9), 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(255,255,255,' + (pressed?0.5:0.18) + ')';
+    ctx.strokeStyle = 'rgba(255,255,255,' + (pressed?0.55:0.22) + ')';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,' + (pressed?1:0.75) + ')';
@@ -7187,9 +7246,18 @@ function render(ctx){
   ctx.fillStyle = '#11151f';
   ctx.fillRect(0,0,STAGE_W,STAGE_H);
   ctx.fillStyle = '#5d6a86'; ctx.font = '14px sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('seed ' + match.seed + '（同じミノ順）',
-               Math.max(16, 0.07*STAGE_W), 22);
+  ctx.textBaseline = 'middle';
+  /* seedはfunc2（再戦小ボタン）のある隅の内側に置く（相手ミニ盤面と
+     反対側なので重ならない） */
+  if (OPP && OPP.mirrored){
+    ctx.textAlign = 'right';
+    ctx.fillText('seed ' + match.seed + '（同じミノ順）',
+                 STAGE_W - Math.max(16, 0.07*STAGE_W), 22);
+  } else {
+    ctx.textAlign = 'left';
+    ctx.fillText('seed ' + match.seed + '（同じミノ順）',
+                 Math.max(16, 0.07*STAGE_W), 22);
+  }
   drawPlayer(ctx, match.players[0], 0);
   drawPlayer(ctx, match.players[1], 1);
   if (VK_EDIT){
@@ -7434,7 +7502,7 @@ function initDOM(){
   function syncSizeEl(){
     var sel = null;
     currentVK().forEach(function(b){ if (b.act===vkSelected) sel=b; });
-    sizeEl.value = sel ? Math.round(sel.r*2/STAGE_W*1000) : 113;
+    sizeEl.value = sel ? Math.round(sel.r*2/STAGE_W*1000) : 121;
     sizeEl.disabled = !sel;
   }
   window.__vkSyncSize = syncSizeEl;
@@ -7481,7 +7549,7 @@ function initDOM(){
   sizeEl.addEventListener('input', function(){
     if (!vkSelected) return;
     setVKOverride(vkSelected,
-      { fr: (parseInt(sizeEl.value,10)||113) / 2000 });
+      { fr: (parseInt(sizeEl.value,10)||121) / 2000 });
     saveVK(); queueViewport();
   });
   resetBtn.addEventListener('click', function(){
@@ -7822,7 +7890,8 @@ if (typeof module !== 'undefined' && module.exports){
     setVKPreset:function(pr){ vkPreset = pr; },
     getLayout:function(){ return { STAGE_W:STAGE_W, STAGE_H:STAGE_H,
       CELL:CELL, BOARD_X:BOARD_X.slice(), BOARD_Y:BOARD_Y,
-      BOARD_W:BOARD_W, BOARD_H:BOARD_H, LAYOUT:LAYOUT }; },
+      BOARD_W:BOARD_W, BOARD_H:BOARD_H, LAYOUT:LAYOUT,
+      OWN:OWN, OPP:OPP }; },
     getCCState:function(){ return ccState; } };
 }
 </script>
