@@ -369,8 +369,9 @@
     固定割合（中心は実機スクショの割合、直径は長辺の12.1%、塗りは薄く透明で輪郭とアイコンが見える程度）です。ブラウザのバナーや
     アドレスバーで表示領域が削れても、縦持ち回転表示でも、この割合は変わりません。
     自分の盤面はTechmino実機並みに中央へ大きく置き、高さは表示領域の93%まで
-    最大化します（HOLDは盤面左、NEXTは盤面右。相手盤面は上隅にミニ表示され、
-    攻撃・REN・B2B・think時間はその近くに出ます）。ボタンが盤面端に半透明で
+    最大化します（HOLDは盤面左上、NEXTは盤面右に縦列。相手盤面は左上
+    （左右反転時は右上）にミニ表示され、ボタンや☰に隠れない空きに収まり、
+    攻撃・REN・B2B・think時間はその下に出ます）。ボタンが盤面端に半透明で
     重なるのはTechminoでも同じで、ボタンの位置・大きさは盤面のために変わりません。
     ボタン編集で動かした位置・大きさも
     割合として保存され、以後も同じ割合に固定されます。リセットで初期割合に戻ります。
@@ -6671,10 +6672,13 @@ function updateMatch(match){
    そのまま画面上の割合になる。
    盤面はTechmino実機並みに大きく: 自分の盤面を中央に置き、高さは
    ステージ高さの93%（ボタンクラスタの間に入る幅）まで最大化する。
-   HOLDは盤面左、NEXTは盤面右に縦列で置く。相手盤面は上隅に
-   ミニ表示し、攻撃・REN・B2B・think時間はその近くに残す。
-   ボタンが盤面端に半透明で重なるのはTechminoでも同じなので許容し、
-   ボタンの割合・直径は盤面のために変えない。 */
+   HOLDは盤面左上、NEXTは盤面右に縦列で置く（Techmino対戦画面風）。
+   相手盤面は移動クラスタ側の上隅（default=左上、mirrored=右上）に
+   ミニ表示する。ただしボタンクラスタ・func2小ボタン・☰メニューの
+   下に隠れないよう、クラスタより上側の空きに収め、盤面全体と
+   HOLD/NEXT列・攻撃/REN/B2B/think表示が読める位置にする。
+   ボタンが自分の盤面端に半透明で少し重なるのはTechminoでも同じ
+   なので許容し、ボタンの割合・直径は盤面のために変えない。 */
 var STAGE_W = 1560, STAGE_H = 720;
 var CELL = 33.48, BOARD_W = CELL*10, BOARD_H = CELL*20, BOARD_Y = 42;
 var BOARD_X = [612, 1380];
@@ -6760,30 +6764,35 @@ function computeLayout(availW, availH, fit){
   var bx = (STAGE_W - bw) / 2;
   var by = STAGE_H - bh - 8;
   OWN = { x:bx, y:by, w:bw, h:bh, cell:cell,
-          holdX:bx-88, holdY:by+20, holdW:76, holdH:62,
-          nextX:bx+bw+12, nextY:by+20, nextW:68, nextSlotH:64,
+          holdX:bx-96, holdY:by+20, holdW:84, holdH:72,
+          nextX:bx+bw+12, nextY:by+20, nextW:76, nextSlotH:64,
           gaugeX:bx-10, statsRight:bx-16, statsTop:by+118 };
-  /* 相手盤面: 上隅にミニ表示。func2（再戦小ボタン）と反対側の隅に
-     置く（default=右上、mirrored=左上。左上は☰メニューと重ならない
-     よう少し内側へ）。横にHOLD＋NEXTの細い列を付ける。 */
+  /* 相手盤面: Techmino対戦画面風に移動クラスタ側の上隅へミニ表示
+     （default=左上、mirrored=右上）。同じ隅にあるfunc2小ボタン
+     （中心fx=0.036/0.964・半径長辺の3.01%）と、左端の☰メニュー
+     （fit-modeで左上寄り）の右／左へ逃がし、盤面の下端＋統計3行が
+     クラスタ上段ボタン（hard/rot180、中心fy=0.555）の上端より上に
+     収まる高さにする。横にHOLD＋NEXTの細い列を付ける。 */
   var oppCell = STAGE_W >= 1350 ? 13 : STAGE_W >= 1150 ? 11.5
               : STAGE_W >= 1000 ? 10 : 9;
   var ow = oppCell * 10, oh = oppCell * 20;
   var sideW = Math.max(34, oppCell * 3.2);
   var oy = 36;
+  var blockW = 9 + ow + 6 + sideW; /* ゲージ+盤面+HOLD/NEXT列 */
+  var edge = Math.max(88, 0.072 * STAGE_W + 6);
   var ox, sideX, gaugeX, blockLeft, blockRight;
   if (!mirrored){
-    blockRight = STAGE_W - 14;
-    sideX = blockRight - sideW;
-    ox = sideX - 6 - ow;
-    gaugeX = ox - 9;
-    blockLeft = gaugeX;
-  } else {
-    blockLeft = 104;
+    blockLeft = edge;
     gaugeX = blockLeft;
     ox = gaugeX + 9;
     sideX = ox + ow + 6;
     blockRight = sideX + sideW;
+  } else {
+    blockRight = STAGE_W - edge;
+    blockLeft = blockRight - blockW;
+    gaugeX = blockLeft;
+    ox = gaugeX + 9;
+    sideX = ox + ow + 6;
   }
   OPP = { x:ox, y:oy, w:ow, h:oh, cell:oppCell, sideX:sideX,
           sideW:sideW, gaugeX:gaugeX, mirrored:mirrored,
@@ -6993,11 +7002,12 @@ function statTexts(p, idx){
     b2bTxt = (p.b2b > 800 ? 'B3B ' : 'B2B ') + Math.round(p.b2b);
   }
   var secs = Math.max(1, match.frame/60);
-  var line2 = p.pieces + '手 ' + (p.pieces/secs).toFixed(2) + '/秒';
-  if (idx===1) line2 += ' think ' + p.thinkMs.toFixed(0) + 'ms';
+  var rateTxt = p.pieces + '手 ' + (p.pieces/secs).toFixed(2) + '/秒';
+  var thinkTxt = 'think ' + p.thinkMs.toFixed(0) + 'ms';
+  var line2 = rateTxt + (idx===1 ? ' ' + thinkTxt : '');
   return { ren:ren, renTxt:ren>0 ? ren+' REN' : '- REN',
            b2bOn:b2bOn, b2bTxt:b2bTxt, atkTxt:'攻撃 ' + p.atkTotal,
-           line2:line2 };
+           line2:line2, rateTxt:rateTxt, thinkTxt:thinkTxt };
 }
 function drawGauge(ctx, p, gx, by, bh, gw, numSize){
   var pend = pendingTotal(p);
@@ -7119,7 +7129,7 @@ function drawMainPlayer(ctx, p){
   ctx.fillText('HOLD', g.holdX+g.holdW/2, g.y+8);
   ctx.strokeStyle = '#39445e'; ctx.lineWidth = 1;
   ctx.strokeRect(g.holdX, g.holdY, g.holdW, g.holdH);
-  drawMiniPiece(ctx, p.hold, g.holdX+g.holdW/2, g.holdY+g.holdH/2, 13, !p.canHold);
+  drawMiniPiece(ctx, p.hold, g.holdX+g.holdW/2, g.holdY+g.holdH/2, 15, !p.canHold);
   // NEXT（盤面右に縦列）
   ctx.fillStyle = '#93a0ba';
   ctx.fillText('NEXT', g.nextX+g.nextW/2, g.y+8);
@@ -7128,7 +7138,7 @@ function drawMainPlayer(ctx, p){
     ctx.strokeStyle = ni===0 ? '#5a6a8f' : '#232b40';
     ctx.strokeRect(g.nextX, sy, g.nextW, g.nextSlotH-4);
     drawMiniPiece(ctx, p.queue[ni], g.nextX+g.nextW/2, sy+(g.nextSlotH-4)/2,
-                  ni===0 ? 13 : 11.5, false);
+                  ni===0 ? 15 : 13, false);
   }
   drawGauge(ctx, p, g.gaugeX, g.y, g.h, 6, 15);
   drawBoardCells(ctx, p, g.x, g.y, g.cell);
@@ -7148,14 +7158,15 @@ function drawMainPlayer(ctx, p){
   ctx.fillText(st.line2, g.statsRight, g.statsTop+132);
   ctx.textAlign = 'left';
 }
-/* 相手盤面: 上隅にミニ表示。横にHOLD＋NEXT列、下に統計。 */
+/* 相手盤面: 移動クラスタ側の上隅にミニ表示（クラスタ・func2・☰の
+   下に隠れない空き）。横にHOLD＋NEXT列、下に統計3行を小さく。 */
 function drawOpponent(ctx, p){
   var g = OPP;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffb3ba'; ctx.font = 'bold 17px sans-serif';
   /* 名前は盤面の上だけに置き、横列のHOLDラベルと重ねない */
-  ctx.textAlign = g.mirrored ? 'left' : 'right';
-  ctx.fillText(aiDisplayName(), g.mirrored ? g.x : g.x+g.w, 20);
+  ctx.textAlign = g.mirrored ? 'right' : 'left';
+  ctx.fillText(aiDisplayName(), g.mirrored ? g.x+g.w : g.x, 20);
   ctx.fillStyle = '#93a0ba'; ctx.font = '10px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('HOLD', g.sideX+g.sideW/2, 20);
@@ -7175,15 +7186,18 @@ function drawOpponent(ctx, p){
   }
   drawGauge(ctx, p, g.gaugeX, g.y, g.h, 5, 12);
   drawBoardCells(ctx, p, g.x, g.y, g.cell);
+  /* 統計は盤面の下に4行で小さく。横に詰めるとクラスタ上段ボタンに
+     かかるため、短い行に分けてボタンの円の外に収める。 */
   var st = statTexts(p, 1);
-  ctx.textAlign = g.mirrored ? 'left' : 'right';
-  var sx = g.mirrored ? g.blockLeft : g.blockRight;
+  ctx.textAlign = g.mirrored ? 'right' : 'left';
+  var sx = g.mirrored ? g.blockRight : g.blockLeft;
   ctx.font = '14px sans-serif';
   ctx.fillStyle = '#c8d2e6';
-  ctx.fillText(st.renTxt + '  ' + st.b2bTxt + '  ' + st.atkTxt,
-               sx, g.y+g.h+16);
+  ctx.fillText(st.renTxt + '  ' + st.b2bTxt, sx, g.y+g.h+14);
   ctx.fillStyle = '#93a0ba'; ctx.font = '13px sans-serif';
-  ctx.fillText(st.line2, sx, g.y+g.h+38);
+  ctx.fillText(st.atkTxt, sx, g.y+g.h+32);
+  ctx.fillText(st.rateTxt, sx, g.y+g.h+50);
+  ctx.fillText(st.thinkTxt, sx, g.y+g.h+68);
   ctx.textAlign = 'left';
 }
 function drawPlayer(ctx, p, idx){
@@ -7247,16 +7261,15 @@ function render(ctx){
   ctx.fillRect(0,0,STAGE_W,STAGE_H);
   ctx.fillStyle = '#5d6a86'; ctx.font = '14px sans-serif';
   ctx.textBaseline = 'middle';
-  /* seedはfunc2（再戦小ボタン）のある隅の内側に置く（相手ミニ盤面と
-     反対側なので重ならない） */
+  /* seedは相手ミニ盤面と反対側の上隅に置く（重ならない） */
   if (OPP && OPP.mirrored){
-    ctx.textAlign = 'right';
-    ctx.fillText('seed ' + match.seed + '（同じミノ順）',
-                 STAGE_W - Math.max(16, 0.07*STAGE_W), 22);
-  } else {
     ctx.textAlign = 'left';
     ctx.fillText('seed ' + match.seed + '（同じミノ順）',
                  Math.max(16, 0.07*STAGE_W), 22);
+  } else {
+    ctx.textAlign = 'right';
+    ctx.fillText('seed ' + match.seed + '（同じミノ順）',
+                 STAGE_W - Math.max(16, 0.07*STAGE_W), 22);
   }
   drawPlayer(ctx, match.players[0], 0);
   drawPlayer(ctx, match.players[1], 1);
