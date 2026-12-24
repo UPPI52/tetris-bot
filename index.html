@@ -306,6 +306,38 @@
     background: #1b2130; color: #ffe9b0; border: 1px solid #ffd479;
     border-radius: 8px; padding: 4px 12px; cursor: pointer; font-weight: 700;
   }
+  /* ---- 友達対戦（PeerJS P2P）: ツールバー内の展開パネル。
+     回転表示でも☰メニューから開けるよう、設定パネルではなく
+     ツールバー側に置く ---- */
+  #friendPanel {
+    flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 12px; background: #141927; border: 1px solid #2a3350;
+    border-radius: 10px; padding: 10px 12px; line-height: 1.55;
+  }
+  #friendPanel .friendDesc { flex: 1 1 100%; color: #93a0ba; font-size: 13px; }
+  #friendPanel .friendGrp { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  #friendCode {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 30px; letter-spacing: 0.18em; color: #ffd479;
+    background: #0d1017; border: 1px solid #39445e; border-radius: 8px;
+    padding: 2px 10px 2px 16px; -webkit-user-select: text; user-select: text;
+  }
+  #friendCodeInput {
+    width: 128px; text-align: center; font-size: 20px; letter-spacing: 0.14em;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    background: #0d1017; color: #e8ecf4; border: 1px solid #39445e;
+    border-radius: 8px; padding: 4px 6px;
+  }
+  #friendStatus { flex: 1 1 100%; color: #9fd8ff; font-weight: 600; min-height: 1.4em; }
+  #friendStatus.error { color: #ff9d9d; }
+  #btnFriendCreate, #btnFriendJoin {
+    background: #ffd479; color: #231a02; border-color: #ffe9b0; font-weight: 700;
+  }
+  #btnOverBackAI {
+    background: rgba(27,33,48,0.92); color: #e8ecf4;
+    border: 2px solid #5a6a8f;
+  }
+  #btnOverBackAI:active { background: #2a3550; }
   .setGrid .unit { color: #93a0ba; font-size: 12.5px; }
   .panel table { border-collapse: collapse; margin: 6px 0; }
   .panel td, .panel th { border: 1px solid #2a3350; padding: 3px 10px; text-align: left; }
@@ -388,13 +420,35 @@
   <span id="fsHint" hidden>このブラウザは全画面非対応です。「UIを隠す」で最大化できます。
     共有メニューから「ホーム画面に追加」するとブラウザのバーなしで開けます。</span>
   <span class="grp pendingGrp" hidden><span class="pendingNote">設定は次の再戦から反映されます</span><button class="btnApplySettings" type="button">設定を反映して再戦</button></span>
+  <span class="grp"><button id="btnFriendToggle" type="button"
+    title="友達とオンライン対戦（PeerJS P2P）" aria-expanded="false">👥 友達対戦</button></span>
   <span id="status"></span>
+  <div id="friendPanel" hidden>
+    <span class="friendDesc">友達と1対1のオンライン対戦（PeerJSのWebRTC P2P接続。
+    サーバー登録・課金なし）。部屋を作って6桁コードを友達に伝えるか、
+    友達のコードを入力して入ってください。ルール・カスタム設定・seedは
+    <b>部屋を作った人</b>の設定で、ミノ順は両者同じです
+    （操作設定DAS/ARRなどは各自のもの）。再戦は両者が押したら新しいseedで始まります。
+    対戦中はメニューを開いても止まりません。回線環境（NAT）によっては
+    繋がらない場合があります。</span>
+    <span class="friendGrp"><button id="btnFriendCreate" type="button">部屋を作る</button></span>
+    <span class="friendGrp" id="friendCodeWrap" hidden>コード
+      <strong id="friendCode">------</strong>
+      <button id="btnFriendCopy" type="button">コピー</button></span>
+    <span class="friendGrp"><input id="friendCodeInput" type="text" inputmode="numeric"
+      autocomplete="off" maxlength="12" placeholder="6桁コード" aria-label="友達の部屋コード">
+      <button id="btnFriendJoin" type="button">コードで入る</button></span>
+    <span class="friendGrp"><button id="btnFriendDisconnect" type="button" hidden>切断</button>
+      <button id="btnFriendBackAI" type="button" hidden>AI対戦に戻る</button></span>
+    <span id="friendStatus" role="status"></span>
+  </div>
 </div>
 <div id="portraitHint">📱 「横画面」ボタンを押すと、端末を横に倒して遊べる回転表示になります</div>
 <div id="stageWrap"><canvas id="stage" width="1560" height="720"></canvas>
 <div id="overOverlay" hidden>
   <button id="btnOverRestart" type="button">↺ 再戦（同じseed）</button>
   <button id="btnOverNewSeed" type="button">新しいseedで再戦</button>
+  <button id="btnOverBackAI" type="button" hidden>AI対戦に戻る</button>
 </div>
 <button id="btnMenu" type="button" title="メニュー（ツールバーの表示切替）" aria-label="メニュー">☰</button>
 <button id="btnUiRestore" type="button" title="ツールバーと設定を表示">✕ UI表示</button>
@@ -1458,8 +1512,9 @@ function customAIFallbackReason(c, rule){
   return reasons.length ? reasons.join('・') : null;
 }
 /* 盤面サイズを全体へ反映（出現位置・行マスク・レイアウト） */
-function applyFieldSize(){
-  W = CUSTOM.fieldW; VIS = CUSTOM.fieldH; H = VIS + 20;
+function applyFieldSize(custom){
+  var c = custom || CUSTOM;
+  W = c.fieldW; VIS = c.fieldH; H = VIS + 20;
   TYPES.forEach(function(t){
     var bw = t === 'I' ? 4 : t === 'O' ? 2 : 3;
     SPAWN_X[t] = Math.max(0, Math.floor((W - bw) / 2));
@@ -6235,7 +6290,7 @@ function makePlayer(isAI, seed){
     /* カスタム用 */
     life:0, ctrlCount:0, digLines:0, tsdCount:0, gravAcc:0,
     visBoard:null, fallFx:null, seqState:null, spinSeq:0,
-    eventTimer:0, eventWave:0
+    eventTimer:0, eventWave:0, seqMode:null
   };
 }
 /* ミノ順序方式（Techmino seqGenerators.lua 準拠）。
@@ -6318,7 +6373,7 @@ function nextSeqPiece(p, mode){
 function refillQueue(p){
   /* 対戦開始時のsequenceをseqStateに固定し、途中の設定変更
      （次の再戦から反映）が現在のミノ順に漏れないようにする */
-  var mode = (p.seqState && p.seqState.mode) ||
+  var mode = (p.seqState && p.seqState.mode) || p.seqMode ||
     ((typeof CUSTOM !== 'undefined' && CUSTOM) ? CUSTOM.sequence : 'bag');
   while (p.queue.length < 21) p.queue.push(nextSeqPiece(p, mode));
 }
@@ -6774,10 +6829,21 @@ function lockPiece(match, p, autoLock){
     Math.ceil(30 / cust.garbageSpeed) + Math.ceil(30 / cust.pushSpeed) - 40) +
     (typeof cust.garbageDelay === 'number' ? cust.garbageDelay : 0);
   if (sent > 0){
-    opp.pending.push({ lines:sent, hole:Math.floor(match.holeRng()*W),
-                       readyFrame:match.frame + garbDelay });
+    var atkHole = Math.floor(match.holeRng()*W);
+    if (match.online && p === match.players[0] &&
+        typeof onlineSendAttack === 'function'){
+      /* 友達対戦: 相殺後の送信ライン数・穴位置・猶予を相手へ送る。
+         相手盤面のpendingは受信スナップショットで表示される */
+      onlineSendAttack(sent, atkHole, garbDelay);
+    } else {
+      opp.pending.push({ lines:sent, hole:atkHole,
+                         readyFrame:match.frame + garbDelay });
+    }
     p.sentTotal += sent;
   }
+  if (match.online && p === match.players[0] &&
+      typeof ONLINE !== 'undefined' && ONLINE)
+    ONLINE.snapshotDirty = true; /* 配置直後に盤面スナップショットを送る */
   /* eventSet backfire: 自分の攻撃がそのまま自分に返ってくる */
   if (cust.eventSet.indexOf('backfire_') === 0 && res.atk > 0){
     var bfDelay = parseInt(cust.eventSet.slice(9),10) || 0;
@@ -6973,18 +7039,24 @@ function endMatch(match, loser){
   match.winner = match.players[0] === loser ? match.players[1] : match.players[0];
   if (typeof onMatchEnd === 'function') onMatchEnd(match);
 }
-function makeMatch(seed, aiLevel, rule){
+function makeMatch(seed, aiLevel, rule, opts){
+  opts = opts || {};
   var match = {
     seed:seed, aiLevel:aiLevel, rule:rule || currentRule,
     frame:0, over:false, winner:null,
     paused:false, countdown:0, /* restart()が3秒分セットする */
-    handicap:sanitizeHandicap(HANDICAP),
-    custom:sanitizeCustom(CUSTOM),
+    online:!!opts.online, holdCountdown:false, onlineDisconnected:false,
+    onlineOverSent:false,
+    handicap:opts.handicap ? sanitizeHandicap(opts.handicap)
+                           : sanitizeHandicap(HANDICAP),
+    custom:opts.custom ? sanitizeCustom(opts.custom)
+                       : sanitizeCustom(CUSTOM),
     wr:null,
     holeRng:mulberry32(seed ^ 0x9E3779B9),
     players:[makePlayer(false, seed), makePlayer(true, seed)]
   };
   match.players.forEach(function(p){
+    p.seqMode = match.custom.sequence;
     p.life = match.custom.life;
     p.holdLeft = match.custom.holdCount;
     p.canHold = p.holdLeft > 0;
@@ -7033,6 +7105,12 @@ function makeMatch(seed, aiLevel, rule){
   return match;
 }
 function startMatch(match){
+  if (match.online){
+    /* 友達対戦: 自分の盤面だけローカルでシミュレーションし、
+       相手盤面は受信スナップショットで描画する（AIは動かさない） */
+    spawnPiece(match, match.players[0], null);
+    return;
+  }
   match.players.forEach(function(p){ spawnPiece(match, p, null); });
 }
 /* ================= 入力（人間） =================
@@ -7298,9 +7376,9 @@ var bgmCtx = null, bgmTimer = null, bgmStep = 0;
 function stopBgm(){
   if (bgmTimer){ clearInterval(bgmTimer); bgmTimer = null; }
 }
-function applyBgm(){
+function applyBgm(nameOverride){
   stopBgm();
-  var name = CUSTOM.bgm;
+  var name = nameOverride !== undefined ? nameOverride : CUSTOM.bgm;
   if (name === 'none' || typeof window === 'undefined') return;
   try {
     if (!bgmCtx){
@@ -7999,6 +8077,7 @@ function updateAI(match){
 }
 function updateMatch(match){
   if (match.paused || match.over) return;
+  if (match.holdCountdown) return; /* 友達対戦: 両者そろってから開始 */
   if (match.countdown > 0){ match.countdown--; return; }
   match.frame++;
   match.players.forEach(function(p){
@@ -8008,22 +8087,23 @@ function updateMatch(match){
     if (p.hardFx && match.frame - p.hardFx.startFrame > p.hardFx.duration)
       p.hardFx = null;
   });
-  match.players.forEach(function(p){
+  match.players.forEach(function(p, idx){
     if (p.popupTimer > 0) p.popupTimer--;
+    if (match.online && idx === 1) return; /* 相手はスナップショット表示のみ */
     if (!p.cur && !p.dead && match.frame > 0){
       if (p.areTimer > 0) p.areTimer--;
       if (p.areTimer <= 0) spawnPiece(match, p, null);
     }
   });
   updateHuman(match);
-  updateAI(match);
+  if (!match.online) updateAI(match); /* 友達対戦中はAI停止 */
   updateWinRate(match);
   /* eventSet: 周期おじゃま（attacker/defender/survivor）とultra時間制限 */
   var cust2 = match.custom || CUSTOM;
   var es2 = cust2.eventSet;
   if (!match.over && (es2.indexOf('attacker') === 0 ||
       es2.indexOf('defender') === 0 || es2.indexOf('survivor') === 0)){
-    match.players.forEach(function(p){
+    (match.online ? [match.players[0]] : match.players).forEach(function(p){
       if (p.dead) return;
       p.eventTimer++;
       var interval, amount, cap;
@@ -8047,7 +8127,10 @@ function updateMatch(match){
       }
     });
   }
-  if (!match.over && es2 === 'ultra' && match.frame >= 7200){
+  if (!match.over && es2 === 'ultra' && match.frame >= 7200 &&
+      (!match.online || (typeof ONLINE !== 'undefined' && ONLINE &&
+                         ONLINE.role === 'host'))){
+    /* 友達対戦のultra判定はホストが確定して相手へ通知する */
     var a0 = match.players[0].atkTotal, a1 = match.players[1].atkTotal;
     var loser2 = a0 >= a1 ? match.players[1] : match.players[0];
     loser2.dead = true;
@@ -8382,6 +8465,7 @@ function drawMiniPiece(ctx, type, cx, cy, cell, dim){
   ctx.globalAlpha = 1;
 }
 function aiDisplayName(){
+  if (match && match.online) return '友達';
   if (customAIFallbackReason(match.custom, match.rule))
     return '自作AI Lv' + match.aiLevel;
   return (match.rule === 'ppt2'
@@ -8400,8 +8484,12 @@ function statTexts(p, idx){
   }
   var secs = Math.max(1, match.frame/60);
   var rateTxt = p.pieces + '手 ' + (p.pieces/secs).toFixed(2) + '/秒';
-  var thinkTxt = 'think ' + p.thinkMs.toFixed(0) + 'ms';
-  var line2 = rateTxt + (idx===1 ? ' ' + thinkTxt : '');
+  var thinkTxt = (match && match.online)
+    ? ('オンライン' + (typeof ONLINE !== 'undefined' && ONLINE &&
+        ONLINE.rtt ? ' ' + Math.round(ONLINE.rtt) + 'ms' : ''))
+    : 'think ' + p.thinkMs.toFixed(0) + 'ms';
+  var line2 = rateTxt + (idx===1 && !(match && match.online)
+    ? ' ' + thinkTxt : '');
   return { ren:ren, renTxt:ren>0 ? ren+' REN' : '- REN',
            b2bOn:b2bOn, b2bTxt:b2bTxt, atkTxt:'攻撃 ' + p.atkTotal,
            line2:line2, rateTxt:rateTxt, thinkTxt:thinkTxt };
@@ -9480,7 +9568,8 @@ function drawWinRate(ctx){
   ctx.textAlign = 'left';
   ctx.fillText('あなた ' + pct + '%', bx + 9, by + bh/2 + 0.5);
   ctx.textAlign = 'right';
-  ctx.fillText((100 - pct) + '% AI', bx + bw - 9, by + bh/2 + 0.5);
+  ctx.fillText((100 - pct) + '% ' + (match.online ? '友達' : 'AI'),
+               bx + bw - 9, by + bh/2 + 0.5);
   ctx.shadowBlur = 0;
   /* クレジット（相手盤面と反対側の空きに小さく） */
   ctx.font = '11px sans-serif';
@@ -9594,7 +9683,7 @@ function render(ctx){
       ctx.fillText(hcLabel, STAGE_W - Math.max(16, 0.07*STAGE_W), 46);
     }
   }
-  if (settingsPending){
+  if (settingsPending && !match.online){
     ctx.font = 'bold 14px sans-serif';
     ctx.fillStyle = '#ffd479';
     if (OPP && OPP.mirrored){
@@ -9648,18 +9737,26 @@ function render(ctx){
     ctx.fillText('READY', STAGE_W/2, STAGE_H/2 + 78);
     ctx.restore();
   }
-  if (match.paused || match.over){
+  if (match.paused || match.over || match.onlineDisconnected){
     ctx.fillStyle = 'rgba(5,8,14,0.62)';
     ctx.fillRect(0,0,STAGE_W,STAGE_H);
     ctx.fillStyle = '#fff'; ctx.textAlign='center';
     ctx.font = 'bold 54px sans-serif';
-    var msg = match.over
-      ? (match.winner === match.players[0] ? '🎉 あなたの勝ち！' : 'AIの勝ち')
-      : 'ポーズ中';
+    var msg = match.onlineDisconnected && !match.over
+      ? '接続が切れました'
+      : match.over
+        ? (match.winner === match.players[0] ? '🎉 あなたの勝ち！'
+           : match.online ? '友達の勝ち' : 'AIの勝ち')
+        : 'ポーズ中';
     /* 終了時は中央の再戦ボタン（DOM）と重ならないよう勝敗表示を上へ。
        再戦の案内文はボタン自体が担うので出さない。 */
-    ctx.fillText(msg, STAGE_W/2, match.over ? STAGE_H/2-105 : STAGE_H/2-40);
-    if (!match.over){
+    ctx.fillText(msg, STAGE_W/2,
+      (match.over || match.onlineDisconnected) ? STAGE_H/2-105 : STAGE_H/2-40);
+    if (match.onlineDisconnected && !match.over){
+      ctx.font = '22px sans-serif'; ctx.fillStyle = '#c8d2e6';
+      ctx.fillText('AI対戦に戻るボタンでAI対戦を再開できます',
+                   STAGE_W/2, STAGE_H/2-52);
+    } else if (!match.over){
       ctx.font = '22px sans-serif'; ctx.fillStyle = '#c8d2e6';
       ctx.fillText(menuPauseActive ? 'メニューを閉じると再開します'
                    : 'func1 / A / ポーズボタンで再開', STAGE_W/2, STAGE_H/2+15);
@@ -9675,6 +9772,14 @@ function setStatus(msg){
   if (el) el.textContent = msg;
 }
 function onMatchEnd(m){
+  if (m.online){
+    setStatus(m.winner === m.players[0]
+      ? '🎉 あなたの勝ち！再戦は両者が押したら始まります'
+      : '友達の勝ち…再戦は両者が押したら始まります');
+    if (typeof onlineNotifyOver === 'function') onlineNotifyOver(m);
+    if (typeof updateFriendUI === 'function') updateFriendUI();
+    return;
+  }
   setStatus(m.winner === m.players[0] ? '🎉 あなたの勝ち！' : 'AIの勝ち…再戦しよう');
 }
 function syncPendingUI(){
@@ -9691,6 +9796,11 @@ function markSettingsPending(msg){
 /* メニューを開いている間だけ対戦を一時停止する。元のポーズ状態を
    覚えておき、閉じたらそのまま戻す（元の対戦が再開する）。 */
 function setMenuPaused(on){
+  if (match && match.online){
+    /* 友達対戦中はメニューを開いても止めない（相手とずれるため） */
+    menuPauseActive = false;
+    return;
+  }
   if (on === menuPauseActive) return;
   menuPauseActive = on;
   if (!match){ menuWasPaused = false; return; }
@@ -9709,6 +9819,12 @@ function setMenuPaused(on){
 }
 function togglePause(){
   if (VK_EDIT || !match || match.over) return;
+  if (match.online){
+    match.players[0].popup = '友達対戦中はポーズできません';
+    match.players[0].popupTimer = 90;
+    setStatus('友達対戦中はポーズできません');
+    return;
+  }
   if (menuPauseActive){
     /* メニュー表示中は「閉じた後のポーズ状態」を切り替える */
     menuWasPaused = !menuWasPaused;
@@ -9721,17 +9837,25 @@ function togglePause(){
 }
 function updateRulePanel(){
   if (typeof document === 'undefined') return;
+  var effRule = (match && match.online) ? match.rule : currentRule;
   var t = document.getElementById('rulesTechmino');
   var q = document.getElementById('rulesPPT');
   var n = document.getElementById('ruleName');
-  if (t) t.hidden = currentRule !== 'techmino';
-  if (q) q.hidden = currentRule !== 'ppt2';
-  if (n) n.textContent = currentRule === 'ppt2'
+  if (t) t.hidden = effRule !== 'techmino';
+  if (q) q.hidden = effRule !== 'ppt2';
+  if (n) n.textContent = effRule === 'ppt2'
     ? 'ぷよぷよテトリス2準拠（対テトリス）' : 'Techmino準拠';
   refreshSettingsPanel(); /* 設定パネルも現在のルールのプリセット表示に合わせる */
 }
 function restart(seed){
   if (VK_EDIT) return;
+  if (match && match.online &&
+      typeof ONLINE !== 'undefined' && ONLINE &&
+      ONLINE.state === 'connected'){
+    /* 友達対戦中の再戦ボタンは再戦希望として扱う（両者で開始） */
+    if (typeof onlineRequestRematch === 'function') onlineRequestRematch();
+    return;
+  }
   applyFieldSize();
   ensureWrWorker();
   var levelEl = typeof document!=='undefined' && document.getElementById('aiLevel');
@@ -9786,6 +9910,755 @@ var KEY_MAP = { /* Techmino KEY_MAP */
   ArrowUp:'hard', ArrowDown:'soft', ' ':'hold', a:'func1', s:'func2',
   q:'insL', e:'insR', w:'insD'
 };
+/* ================= 友達対戦（PeerJS / WebRTC P2P） =================
+   サーバー・登録・課金なし。PeerJSの無料クラウドブローカーで
+   6桁コードの部屋に接続し、以後はDataConnectionで直接通信する。
+   PeerJS本体は友達対戦を開いたときにCDNから読み込む
+   （読み込み失敗時はエラー表示し、AI対戦はそのまま使える）。
+   対戦仕様:
+   - ホスト（部屋を作った人）がルール・カスタム設定・seedを決めて
+     ゲストに同期し、両者カウントダウン同時開始・同じミノ順。
+   - 各プレイヤーは自分の盤面をローカルでシミュレーションし、
+     攻撃（相殺後の送信ライン数・穴位置・readyFrame/猶予）・
+     盤面スナップショット（配置ごと＋定期、HOLD/NEXT/pending/
+     REN/B2B含む）・勝敗（トップアウト等）・再戦希望を送受信する。
+   - 相手盤面は受信スナップショットで描画し、勝率バーは両盤面から
+     計算する。友達対戦中はAI停止。
+   - 再戦は両者が押したら新しいseedで開始（片方だけなら待機表示）。
+   - 切断・タイムアウト時は表示してAI対戦に戻れる。 */
+var ONLINE = {
+  state:'idle', /* idle|loading|hosting|joining|connected|disconnected|error */
+  role:null,    /* 'host' | 'guest' */
+  peer:null, conn:null, code:null, peerFactory:null, /* テスト注入用 */
+  matchId:0, rematchMe:false, rematchRemote:false,
+  lastRecvAt:0, lastPingAt:0, lastSnapAt:0, snapshotDirty:false,
+  rtt:0, tickTimer:null, startTimer:null, releaseTimer:null,
+  manualClose:false, savedSettingsRule:null, hostRetries:0,
+  statusMsg:'', statusError:false
+};
+var ONLINE_PREFIX = 'hiyo-tetris-';
+var ONLINE_VERSION = 1;
+var peerJsPromise = null;
+function onlineNow(){
+  return (typeof performance !== 'undefined' && performance.now)
+    ? performance.now() : Date.now();
+}
+function onlineSetStatus(msg, isError){
+  ONLINE.statusMsg = msg || '';
+  ONLINE.statusError = !!isError;
+  if (typeof document !== 'undefined'){
+    var el = document.getElementById('friendStatus');
+    if (el){
+      el.textContent = ONLINE.statusMsg;
+      el.classList.toggle('error', ONLINE.statusError);
+    }
+  }
+  if (msg) setStatus(msg);
+}
+function updateFriendUI(){
+  if (typeof document === 'undefined') return;
+  var st = ONLINE.state;
+  var btnCreate = document.getElementById('btnFriendCreate');
+  var btnJoin = document.getElementById('btnFriendJoin');
+  var btnDisc = document.getElementById('btnFriendDisconnect');
+  var btnBack = document.getElementById('btnFriendBackAI');
+  var codeWrap = document.getElementById('friendCodeWrap');
+  var codeEl = document.getElementById('friendCode');
+  var input = document.getElementById('friendCodeInput');
+  var toggle = document.getElementById('btnFriendToggle');
+  if (toggle) toggle.textContent = st === 'connected'
+    ? '👥 友達対戦中' : st === 'hosting' ? '👥 部屋待機中' : '👥 友達対戦';
+  if (btnCreate) btnCreate.disabled =
+    !(st === 'idle' || st === 'error' || st === 'disconnected');
+  if (btnJoin) btnJoin.disabled = btnCreate ? btnCreate.disabled : false;
+  if (input) input.disabled = btnJoin ? btnJoin.disabled : false;
+  if (codeWrap) codeWrap.hidden = !(ONLINE.code &&
+    (st === 'hosting' || st === 'connected'));
+  if (codeEl && ONLINE.code) codeEl.textContent = ONLINE.code;
+  if (btnDisc){
+    btnDisc.hidden = !(st === 'hosting' || st === 'joining' ||
+                       st === 'connected' || st === 'loading');
+    btnDisc.textContent = st === 'connected'
+      ? '切断してAI対戦に戻る'
+      : st === 'hosting' ? '部屋を閉じる' : 'キャンセル';
+  }
+  if (btnBack) btnBack.hidden =
+    !(st === 'disconnected' || st === 'error');
+  var el = document.getElementById('friendStatus');
+  if (el){
+    el.textContent = ONLINE.statusMsg;
+    el.classList.toggle('error', ONLINE.statusError);
+  }
+}
+/* PeerJSをCDNから読み込む（複数CDNを順に試し、全滅ならエラー） */
+function loadPeerJS(){
+  if (ONLINE.peerFactory) return Promise.resolve(ONLINE.peerFactory);
+  if (typeof window !== 'undefined' && window.Peer)
+    return Promise.resolve(window.Peer);
+  if (peerJsPromise) return peerJsPromise;
+  var cdns = [
+    'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
+  ];
+  peerJsPromise = new Promise(function(resolve, reject){
+    if (typeof document === 'undefined'){
+      reject(new Error('PeerJSを読み込めません'));
+      return;
+    }
+    var idx = 0;
+    function tryNext(){
+      if (idx >= cdns.length){
+        peerJsPromise = null;
+        reject(new Error('PeerJSの読み込みに失敗しました。' +
+          '通信環境を確認して、もう一度試してください'));
+        return;
+      }
+      var script = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function(){
+        if (done) return;
+        done = true;
+        script.remove();
+        idx++; tryNext();
+      }, 12000);
+      script.src = cdns[idx];
+      script.onload = function(){
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (window.Peer) resolve(window.Peer);
+        else { idx++; tryNext(); }
+      };
+      script.onerror = function(){
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        idx++; tryNext();
+      };
+      document.head.appendChild(script);
+    }
+    tryNext();
+  });
+  return peerJsPromise;
+}
+function onlineGenCode(){
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+function onlineNormalizeCode(v){
+  var digits = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+  return digits.length === 6 ? digits : null;
+}
+function onlineSerializeCustom(c){
+  var out = {}, k;
+  for (k in c) out[k] = c[k] === Infinity ? 'Infinity' : c[k];
+  return out;
+}
+function onlineSend(obj){
+  var conn = ONLINE.conn;
+  if (!conn || !conn.open) return false;
+  try { conn.send(obj); return true; } catch (e) { return false; }
+}
+function onlineClearTimers(){
+  if (ONLINE.tickTimer){ clearInterval(ONLINE.tickTimer); ONLINE.tickTimer = null; }
+  if (ONLINE.startTimer){ clearTimeout(ONLINE.startTimer); ONLINE.startTimer = null; }
+  if (ONLINE.releaseTimer){
+    clearTimeout(ONLINE.releaseTimer); ONLINE.releaseTimer = null;
+  }
+}
+function onlineCleanupPeer(){
+  onlineClearTimers();
+  ONLINE.manualClose = true;
+  try { if (ONLINE.conn) ONLINE.conn.close(); } catch (e) {}
+  try { if (ONLINE.peer) ONLINE.peer.destroy(); } catch (e) {}
+  ONLINE.conn = null;
+  ONLINE.peer = null;
+  ONLINE.manualClose = false;
+}
+function onlineRestoreSettingsRule(){
+  if (ONLINE.savedSettingsRule){
+    settingsRule = ONLINE.savedSettingsRule;
+    SETTINGS = SETTINGS_BY_RULE[settingsRule];
+    ONLINE.savedSettingsRule = null;
+    refreshSettingsPanel();
+  }
+  applyBgm();
+}
+/* AI対戦に戻る（切断ボタン・切断後の復帰） */
+function onlineBackToAI(){
+  var wasOnlineMatch = !!(match && match.online);
+  onlineCleanupPeer();
+  ONLINE.state = 'idle';
+  ONLINE.role = null;
+  ONLINE.code = null;
+  ONLINE.rematchMe = false;
+  ONLINE.rematchRemote = false;
+  onlineRestoreSettingsRule();
+  if (wasOnlineMatch){
+    /* restart()はonline状態を見て再戦希望に回すため、先に状態を戻す。
+       match.onlineのままrestartするとapplyFieldSizeで自分の盤面サイズに
+       戻り、AI対戦がカウントダウン付きで始まる */
+    var seed = Math.floor(Math.random() * 1000000000);
+    ONLINE.state = 'idle';
+    match.online = false;
+    restart(seed);
+  }
+  onlineSetStatus('AI対戦に戻りました');
+  updateFriendUI();
+}
+/* 自分から切断する */
+function onlineDisconnect(){
+  if (ONLINE.state === 'connected') onlineSend({ t:'bye' });
+  if (match && match.online &&
+      (ONLINE.state === 'connected' || ONLINE.state === 'disconnected' ||
+       ONLINE.state === 'error')){
+    onlineBackToAI();
+    return;
+  }
+  /* 部屋待機・接続中キャンセル: 現在のAI対戦はそのまま */
+  onlineCleanupPeer();
+  ONLINE.state = 'idle';
+  ONLINE.role = null;
+  ONLINE.code = null;
+  onlineSetStatus('友達対戦を終了しました（AI対戦中）');
+  updateFriendUI();
+}
+/* 相手切断・タイムアウト・接続エラー */
+function onlineHandleDisconnect(reason){
+  if (ONLINE.manualClose) return;
+  if (ONLINE.state === 'idle' || ONLINE.state === 'disconnected') return;
+  var wasConnected = ONLINE.state === 'connected';
+  onlineCleanupPeer();
+  ONLINE.state = wasConnected ? 'disconnected' : 'error';
+  ONLINE.rematchMe = false;
+  ONLINE.rematchRemote = false;
+  if (match && match.online && !match.over){
+    match.onlineDisconnected = true;
+    match.paused = true; /* 盤面を凍結して表示する */
+  }
+  onlineSetStatus(reason + '。「AI対戦に戻る」でAI対戦を再開できます', true);
+  updateFriendUI();
+}
+function onlinePeerError(err){
+  var type = err && err.type;
+  if (type === 'unavailable-id' && ONLINE.state === 'hosting'){
+    /* コードが使用中なら別のコードで部屋を作り直す */
+    if (ONLINE.hostRetries < 5){
+      ONLINE.hostRetries++;
+      onlineCleanupPeer();
+      ONLINE.state = 'idle';
+      onlineCreateRoom();
+      return;
+    }
+    ONLINE.state = 'error';
+    onlineSetStatus('部屋を作れませんでした。もう一度試してください', true);
+    updateFriendUI();
+    return;
+  }
+  if (type === 'peer-unavailable'){
+    onlineCleanupPeer();
+    ONLINE.state = 'error';
+    onlineSetStatus('部屋が見つかりません。コードを確認してください' +
+      '（友達が部屋を作って待っている必要があります）', true);
+    updateFriendUI();
+    return;
+  }
+  if (ONLINE.state === 'connected'){
+    /* ブローカー側のエラーでもP2P接続が生きている場合がある。
+       ハートビートのタイムアウトで最終判定する */
+    onlineSetStatus('接続に問題が発生しました（' + (type || 'error') +
+      '）。対戦接続の維持を試みています', true);
+    return;
+  }
+  onlineCleanupPeer();
+  ONLINE.state = 'error';
+  onlineSetStatus('接続エラー（' + (type || 'error') +
+    '）。通信環境を確認して、もう一度試してください', true);
+  updateFriendUI();
+}
+function onlineSetupPeerEvents(peer){
+  peer.on('error', onlinePeerError);
+  peer.on('disconnected', function(){
+    if (ONLINE.state === 'hosting' || ONLINE.state === 'connected'){
+      onlineSetStatus('ブローカーから切断されました。再接続を試みています');
+      setTimeout(function(){
+        try {
+          if (ONLINE.peer === peer && !peer.destroyed) peer.reconnect();
+        } catch (e) {}
+      }, 2000);
+    }
+  });
+}
+function onlineCreateRoom(){
+  if (ONLINE.state === 'hosting' || ONLINE.state === 'connected' ||
+      ONLINE.state === 'joining' || ONLINE.state === 'loading') return;
+  if (ONLINE.state === 'disconnected' || ONLINE.state === 'error'){
+    /* 切断後の再開はまずAI対戦に戻してから */
+    if (match && match.online) onlineBackToAI();
+    else { onlineCleanupPeer(); ONLINE.state = 'idle'; }
+  }
+  ONLINE.state = 'loading';
+  ONLINE.role = 'host';
+  onlineSetStatus('PeerJSを読み込んでいます…');
+  updateFriendUI();
+  loadPeerJS().then(function(PeerCtor){
+    if (ONLINE.state !== 'loading') return;
+    var code = onlineGenCode();
+    ONLINE.code = code;
+    ONLINE.state = 'hosting';
+    var peer;
+    try {
+      peer = new PeerCtor(ONLINE_PREFIX + code, { debug:0 });
+    } catch (e) {
+      ONLINE.state = 'error';
+      onlineSetStatus('部屋を作れませんでした: ' + e.message, true);
+      updateFriendUI();
+      return;
+    }
+    ONLINE.peer = peer;
+    onlineSetupPeerEvents(peer);
+    peer.on('open', function(){
+      if (ONLINE.peer !== peer) return;
+      ONLINE.hostRetries = 0;
+      onlineSetStatus('部屋を作りました。コード ' + code +
+        ' を友達に伝えてください（友達が入ると対戦が始まります）');
+      updateFriendUI();
+    });
+    peer.on('connection', function(conn){
+      if (ONLINE.conn && ONLINE.state === 'connected'){
+        /* 3人目は断る */
+        conn.on('open', function(){
+          try { conn.send({ t:'busy' }); } catch (e) {}
+          setTimeout(function(){ try { conn.close(); } catch (e) {} }, 300);
+        });
+        return;
+      }
+      ONLINE.conn = conn;
+      onlineSetupConn(conn);
+    });
+    updateFriendUI();
+  }).catch(function(e){
+    ONLINE.state = 'error';
+    onlineSetStatus(e.message, true);
+    updateFriendUI();
+  });
+}
+function onlineJoinRoom(codeInput){
+  var code = onlineNormalizeCode(codeInput);
+  if (!code){
+    onlineSetStatus('6桁のコードを入力してください', true);
+    updateFriendUI();
+    return;
+  }
+  if (ONLINE.state === 'hosting' || ONLINE.state === 'connected' ||
+      ONLINE.state === 'joining' || ONLINE.state === 'loading') return;
+  if (ONLINE.state === 'disconnected' || ONLINE.state === 'error'){
+    if (match && match.online) onlineBackToAI();
+    else { onlineCleanupPeer(); ONLINE.state = 'idle'; }
+  }
+  ONLINE.state = 'loading';
+  ONLINE.role = 'guest';
+  ONLINE.code = code;
+  onlineSetStatus('PeerJSを読み込んでいます…');
+  updateFriendUI();
+  loadPeerJS().then(function(PeerCtor){
+    if (ONLINE.state !== 'loading') return;
+    ONLINE.state = 'joining';
+    var peer;
+    try {
+      peer = new PeerCtor({ debug:0 });
+    } catch (e) {
+      ONLINE.state = 'error';
+      onlineSetStatus('接続できませんでした: ' + e.message, true);
+      updateFriendUI();
+      return;
+    }
+    ONLINE.peer = peer;
+    onlineSetupPeerEvents(peer);
+    peer.on('open', function(){
+      if (ONLINE.peer !== peer) return;
+      onlineSetStatus('部屋 ' + code + ' に接続しています…');
+      var conn = peer.connect(ONLINE_PREFIX + code, { reliable:true });
+      ONLINE.conn = conn;
+      onlineSetupConn(conn);
+      /* 接続タイムアウト */
+      ONLINE.startTimer = setTimeout(function(){
+        if (ONLINE.state === 'joining')
+          onlineHandleDisconnect('接続がタイムアウトしました');
+      }, 20000);
+    });
+    updateFriendUI();
+  }).catch(function(e){
+    ONLINE.state = 'error';
+    onlineSetStatus(e.message, true);
+    updateFriendUI();
+  });
+}
+function onlineSetupConn(conn){
+  conn.on('open', function(){
+    if (ONLINE.conn !== conn) return;
+    if (ONLINE.startTimer){
+      clearTimeout(ONLINE.startTimer); ONLINE.startTimer = null;
+    }
+    ONLINE.state = 'connected';
+    ONLINE.lastRecvAt = onlineNow();
+    ONLINE.lastPingAt = 0;
+    ONLINE.rematchMe = false;
+    ONLINE.rematchRemote = false;
+    onlineSend({ t:'hello', version:ONLINE_VERSION });
+    onlineStartTick();
+    updateFriendUI();
+    if (ONLINE.role === 'host'){
+      onlineSetStatus('友達が入りました。対戦を開始します');
+      onlineInitiateMatch(Math.floor(Math.random() * 1000000000));
+    } else {
+      onlineSetStatus('接続しました。ホストの開始を待っています…');
+      ONLINE.startTimer = setTimeout(function(){
+        if (ONLINE.state === 'connected' && !(match && match.online))
+          onlineHandleDisconnect('対戦開始がタイムアウトしました');
+      }, 20000);
+    }
+  });
+  conn.on('data', function(data){
+    if (ONLINE.conn !== conn) return;
+    onlineHandleMessage(data);
+  });
+  conn.on('close', function(){
+    if (ONLINE.conn !== conn || ONLINE.manualClose) return;
+    onlineHandleDisconnect('相手との接続が切れました');
+  });
+  conn.on('error', function(err){
+    if (ONLINE.conn !== conn || ONLINE.manualClose) return;
+    onlineHandleDisconnect('接続エラーが発生しました' +
+      (err && err.type ? '（' + err.type + '）' : ''));
+  });
+}
+/* 定期処理: スナップショット送信・ping・タイムアウト検出 */
+function onlineStartTick(){
+  if (ONLINE.tickTimer) clearInterval(ONLINE.tickTimer);
+  ONLINE.tickTimer = setInterval(function(){
+    if (ONLINE.state !== 'connected') return;
+    var now = onlineNow();
+    if (now - ONLINE.lastRecvAt > 12000){
+      onlineHandleDisconnect('相手からの応答がありません（タイムアウト）');
+      return;
+    }
+    if (now - ONLINE.lastPingAt > 2000){
+      ONLINE.lastPingAt = now;
+      onlineSend({ t:'ping', ts:now });
+    }
+    if (match && match.online && !match.over &&
+        (ONLINE.snapshotDirty || now - ONLINE.lastSnapAt >= 100)){
+      onlineSendSnapshot();
+    }
+  }, 66);
+  if (ONLINE.tickTimer && ONLINE.tickTimer.unref) ONLINE.tickTimer.unref();
+}
+/* ホスト: ルール・カスタム・seedを決めて開始を通知する */
+function onlineInitiateMatch(seed){
+  if (ONLINE.role !== 'host' || ONLINE.state !== 'connected') return;
+  syncCustomFromSettings();
+  var rule = currentRule;
+  var custom = sanitizeCustom(CUSTOM);
+  ONLINE.matchId++;
+  ONLINE.rematchMe = false;
+  ONLINE.rematchRemote = false;
+  onlineStartLocalMatch(seed, rule, custom);
+  onlineSend({ t:'start', mid:ONLINE.matchId, seed:seed, rule:rule,
+               custom:onlineSerializeCustom(custom) });
+  if (ONLINE.startTimer) clearTimeout(ONLINE.startTimer);
+  ONLINE.startTimer = setTimeout(function(){
+    if (match && match.online && match.holdCountdown)
+      onlineHandleDisconnect('相手の開始応答がタイムアウトしました');
+  }, 15000);
+  updateFriendUI();
+}
+/* 両者共通: オンライン対戦のローカル盤面を作る（カウントダウン保留） */
+function onlineStartLocalMatch(seed, rule, custom){
+  applyFieldSize(custom);
+  ensureWrWorker();
+  input.held = {}; input.dirStack = []; input.buffer = [];
+  input.dasCharge = 0; input.sdCharge = 0;
+  input.bufferedIRS = null; input.dasCutFrame = -1;
+  hoikoGen++; hoikoPending = null;
+  ccGen++; ccPending = null;
+  if (ONLINE.role === 'guest' && !ONLINE.savedSettingsRule)
+    ONLINE.savedSettingsRule = settingsRule;
+  /* 操作設定はホストのルール側の自分のプリセットを使う
+     （DAS/ARR等は各自、drop/lock/wait等はホストのカスタムが優先） */
+  settingsRule = rule;
+  SETTINGS = SETTINGS_BY_RULE[settingsRule];
+  refreshSettingsPanel();
+  match = makeMatch(seed, 3, rule, {
+    online:true, custom:custom,
+    handicap:sanitizeHandicap(null) /* 友達対戦ではハンデ無効 */
+  });
+  startMatch(match);
+  match.countdown = 180;
+  match.holdCountdown = true; /* ready/goで両者同時に解放 */
+  if (ONLINE.role === 'host'){
+    settingsPending = false;
+    syncPendingUI();
+  }
+  applyBgm(custom.bgm);
+  updateRulePanel();
+  if (typeof window !== 'undefined' && window.__closeMenu)
+    window.__closeMenu();
+  ONLINE.snapshotDirty = true;
+  onlineSendSnapshot();
+  onlineSetStatus('友達と対戦中（' +
+    (rule === 'ppt2' ? 'ぷよぷよテトリス2準拠' : 'Techmino準拠') +
+    '・seed ' + seed + '）');
+  updateFriendUI();
+}
+function onlineReleaseCountdown(){
+  if (!match || !match.online) return;
+  match.holdCountdown = false;
+  if (ONLINE.startTimer){
+    clearTimeout(ONLINE.startTimer); ONLINE.startTimer = null;
+  }
+}
+/* 攻撃送信（相殺後の送信ライン数・穴位置・readyFrame） */
+function onlineSendAttack(lines, hole, delay){
+  if (!match || !match.online) return;
+  onlineSend({ t:'attack', mid:ONLINE.matchId, lines:lines, hole:hole,
+               delay:delay, readyFrame:match.frame + delay });
+  ONLINE.snapshotDirty = true;
+}
+/* 盤面スナップショット（相手ミニ盤面・勝率計算用） */
+function onlineBuildSnapshot(){
+  var p = match.players[0];
+  var rows = [];
+  for (var y = 0; y < H; y++){
+    var row = '';
+    for (var x = 0; x < W; x++) row += p.board[y][x] || '.';
+    rows.push(row);
+  }
+  return {
+    t:'snapshot', mid:ONLINE.matchId, frame:match.frame,
+    board:rows,
+    cur:p.cur ? { type:p.cur.type, x:p.cur.x, y:p.cur.y, rot:p.cur.rot }
+              : null,
+    hold:p.hold, canHold:!!p.canHold, holdLeft:p.holdLeft,
+    queue:p.queue.slice(0, 10),
+    pending:p.pending.map(function(b){
+      return { lines:b.lines, hole:b.hole,
+               readyIn:Math.max(0, (b.readyFrame || 0) - match.frame) };
+    }),
+    combo:p.combo, b2b:p.b2b, pieces:p.pieces, lines:p.lines,
+    atkTotal:p.atkTotal, sentTotal:p.sentTotal, offTotal:p.offTotal,
+    pcCount:p.pcCount, dead:!!p.dead,
+    popup:p.popup, popupTimer:p.popupTimer,
+    hardFx:p.hardFx ? { type:p.hardFx.type, rot:p.hardFx.rot,
+      x:p.hardFx.x, fromY:p.hardFx.fromY, toY:p.hardFx.toY,
+      age:match.frame - p.hardFx.startFrame,
+      duration:p.hardFx.duration } : null
+  };
+}
+function onlineSendSnapshot(){
+  if (!match || !match.online || ONLINE.state !== 'connected') return;
+  if (onlineSend(onlineBuildSnapshot())){
+    ONLINE.lastSnapAt = onlineNow();
+    ONLINE.snapshotDirty = false;
+  }
+}
+function onlineApplySnapshot(msg){
+  if (!match || !match.online || msg.mid !== ONLINE.matchId) return;
+  var p = match.players[1];
+  if (Array.isArray(msg.board)){
+    var vis = ensureVisBoard(p);
+    for (var y = 0; y < H; y++){
+      var rowStr = typeof msg.board[y] === 'string' ? msg.board[y] : '';
+      for (var x = 0; x < W; x++){
+        var ch = rowStr.charAt(x);
+        var v = (ch && ch !== '.' &&
+                 'IOTSZJLG'.indexOf(ch) >= 0) ? ch : 0;
+        if (p.board[y][x] !== v){
+          p.board[y][x] = v;
+          vis[y][x] = match.frame; /* visible表示のフェード基準 */
+        }
+      }
+    }
+  }
+  if (msg.cur && TYPES.indexOf(msg.cur.type) >= 0 &&
+      isFinite(msg.cur.x) && isFinite(msg.cur.y)){
+    p.cur = { type:msg.cur.type,
+              x:Math.max(-4, Math.min(W + 1, msg.cur.x | 0)),
+              y:Math.max(-4, Math.min(H + 2, msg.cur.y | 0)),
+              rot:((msg.cur.rot | 0) % 4 + 4) % 4, spinLast:false };
+    p.prevCur = null;
+    p.spawnFrame = msg.pieces | 0;
+  } else {
+    p.cur = null;
+  }
+  p.hold = TYPES.indexOf(msg.hold) >= 0 ? msg.hold : null;
+  p.canHold = !!msg.canHold;
+  p.holdLeft = isFinite(msg.holdLeft) ? msg.holdLeft : (p.canHold ? 1 : 0);
+  if (Array.isArray(msg.queue))
+    p.queue = msg.queue.filter(function(t){
+      return TYPES.indexOf(t) >= 0;
+    }).slice(0, 10);
+  if (Array.isArray(msg.pending)){
+    p.pending = msg.pending.filter(function(b){
+      return b && isFinite(b.lines) && b.lines > 0;
+    }).map(function(b){
+      return { lines:Math.min(200, b.lines),
+               hole:Math.max(0, Math.min(W - 1, b.hole | 0)),
+               readyFrame:match.frame +
+                 Math.max(0, Math.min(3600, b.readyIn | 0)) };
+    });
+  }
+  ['combo','b2b','pieces','lines','atkTotal','sentTotal','offTotal',
+   'pcCount'].forEach(function(k){
+    if (isFinite(msg[k])) p[k] = msg[k];
+  });
+  if (typeof msg.popup === 'string'){
+    p.popup = msg.popup;
+    p.popupTimer = isFinite(msg.popupTimer)
+      ? Math.max(0, Math.min(120, msg.popupTimer | 0)) : 0;
+  }
+  if (msg.hardFx && TYPES.indexOf(msg.hardFx.type) >= 0){
+    p.hardFx = { type:msg.hardFx.type, rot:msg.hardFx.rot | 0,
+      x:msg.hardFx.x | 0, fromY:msg.hardFx.fromY | 0,
+      toY:msg.hardFx.toY | 0,
+      startFrame:match.frame - Math.max(0, msg.hardFx.age | 0),
+      duration:Math.max(1, msg.hardFx.duration | 0) };
+  }
+  if (msg.dead) p.dead = true;
+}
+/* 勝敗通知（トップアウト・目標達成・ultra等） */
+function onlineNotifyOver(m){
+  if (!m.online || ONLINE.state !== 'connected') return;
+  if (m.onlineOverSent) return;
+  m.onlineOverSent = true;
+  onlineSendSnapshot();
+  onlineSend({ t:'over', mid:ONLINE.matchId,
+               winner:m.winner === m.players[0] ? 'me' : 'you' });
+}
+function onlineRequestRematch(){
+  if (!match || !match.online || ONLINE.state !== 'connected') return;
+  if (!match.over){
+    match.players[0].popup = '対戦中は再戦できません';
+    match.players[0].popupTimer = 90;
+    onlineSetStatus('対戦中は再戦できません（終了後に両者が押すと再戦）');
+    return;
+  }
+  if (ONLINE.rematchMe) return;
+  ONLINE.rematchMe = true;
+  onlineSend({ t:'rematch', mid:ONLINE.matchId });
+  if (ONLINE.role === 'host' && ONLINE.rematchRemote){
+    onlineInitiateMatch(Math.floor(Math.random() * 1000000000));
+    return;
+  }
+  onlineSetStatus(ONLINE.rematchRemote
+    ? '再戦を開始します…'
+    : '再戦希望を送りました。相手が再戦を押すと新しいseedで始まります');
+  updateFriendUI();
+}
+function onlineHandleMessage(msg){
+  if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
+  ONLINE.lastRecvAt = onlineNow();
+  switch (msg.t){
+    case 'hello':
+      if (msg.version !== ONLINE_VERSION)
+        onlineSetStatus('相手のバージョンが違います。' +
+          '両者とも再読み込みして最新版にしてください', true);
+      break;
+    case 'busy':
+      onlineCleanupPeer();
+      ONLINE.state = 'error';
+      onlineSetStatus('その部屋は対戦中です（2人まで）', true);
+      updateFriendUI();
+      break;
+    case 'ping':
+      onlineSend({ t:'pong', ts:msg.ts });
+      break;
+    case 'pong': {
+      var rtt = onlineNow() - msg.ts;
+      if (isFinite(rtt) && rtt >= 0)
+        ONLINE.rtt = ONLINE.rtt ? ONLINE.rtt * 0.7 + rtt * 0.3 : rtt;
+      break;
+    }
+    case 'start': {
+      if (ONLINE.role !== 'guest') return;
+      var seed = msg.seed >>> 0;
+      var rule = msg.rule === 'ppt2' ? 'ppt2' : 'techmino';
+      var custom = sanitizeCustom(msg.custom);
+      ONLINE.matchId = msg.mid | 0;
+      ONLINE.rematchMe = false;
+      ONLINE.rematchRemote = false;
+      if (ONLINE.startTimer){
+        clearTimeout(ONLINE.startTimer); ONLINE.startTimer = null;
+      }
+      onlineStartLocalMatch(seed, rule, custom);
+      onlineSend({ t:'ready', mid:ONLINE.matchId });
+      /* goが来なくても固まらないよう保険で解放する */
+      ONLINE.startTimer = setTimeout(function(){
+        if (match && match.online && match.holdCountdown){
+          onlineReleaseCountdown();
+          onlineSetStatus('開始同期が取れなかったため、そのまま開始します',
+                          true);
+        }
+      }, 10000);
+      break;
+    }
+    case 'ready':
+      if (ONLINE.role !== 'host' || msg.mid !== ONLINE.matchId) return;
+      onlineSend({ t:'go', mid:ONLINE.matchId });
+      /* ゲストがgoを受け取る頃に合わせて自分も解放する */
+      if (ONLINE.releaseTimer) clearTimeout(ONLINE.releaseTimer);
+      ONLINE.releaseTimer = setTimeout(function(){
+        onlineReleaseCountdown();
+      }, Math.max(0, Math.min(500, (ONLINE.rtt || 100) / 2)));
+      break;
+    case 'go':
+      if (ONLINE.role !== 'guest' || msg.mid !== ONLINE.matchId) return;
+      onlineReleaseCountdown();
+      break;
+    case 'attack': {
+      if (!match || !match.online || match.over ||
+          msg.mid !== ONLINE.matchId) return;
+      var lines = Math.floor(msg.lines);
+      if (!isFinite(lines) || lines <= 0 || lines > 200) return;
+      var hole = Math.max(0, Math.min(W - 1, msg.hole | 0));
+      var delay = Math.max(0, Math.min(3600, msg.delay | 0));
+      match.players[0].pending.push({
+        lines:lines, hole:hole,
+        readyFrame:match.frame + delay /* readyFrameは受信側フレームで換算 */
+      });
+      ONLINE.snapshotDirty = true;
+      break;
+    }
+    case 'snapshot':
+      onlineApplySnapshot(msg);
+      break;
+    case 'over': {
+      if (!match || !match.online || match.over ||
+          msg.mid !== ONLINE.matchId) return;
+      match.onlineOverSent = true; /* 返信で二重通知しない */
+      var loser = msg.winner === 'me'
+        ? match.players[0] : match.players[1];
+      loser.dead = true;
+      endMatch(match, loser);
+      break;
+    }
+    case 'rematch':
+      if (msg.mid !== ONLINE.matchId) return;
+      ONLINE.rematchRemote = true;
+      if (ONLINE.role === 'host' && ONLINE.rematchMe &&
+          match && match.over){
+        onlineInitiateMatch(Math.floor(Math.random() * 1000000000));
+      } else {
+        onlineSetStatus('相手が再戦を希望しています。' +
+          '再戦ボタンを押すと新しいseedで始まります');
+        updateFriendUI();
+      }
+      break;
+    case 'bye':
+      onlineHandleDisconnect('相手が切断しました');
+      break;
+  }
+}
 function initDOM(){
   var canvas = document.getElementById('stage');
   var ctx = canvas.getContext('2d');
@@ -9834,6 +10707,7 @@ function initDOM(){
   document.querySelectorAll('.panel details').forEach(function(d){
     d.addEventListener('toggle', syncMenuPause);
   });
+  window.__closeMenu = closeMenu; /* 友達対戦開始時にメニューを閉じる */
   /* 「設定を反映して再戦」: メニューを閉じて、同じseedで
      カウントダウン付きで再戦する（このときだけ新設定で始まる） */
   document.querySelectorAll('.btnApplySettings').forEach(function(btn){
@@ -9948,9 +10822,12 @@ function initDOM(){
   var overOverlay = document.getElementById('overOverlay');
   var overBtnRestart = document.getElementById('btnOverRestart');
   var overBtnNewSeed = document.getElementById('btnOverNewSeed');
+  var overBtnBackAI = document.getElementById('btnOverBackAI');
   var overVisible = false, overShownAt = 0;
   function syncOverOverlay(now){
-    var show = !!(match && match.over && !VK_EDIT);
+    var online = !!(match && match.online);
+    var disconnected = !!(online && match.onlineDisconnected && !match.over);
+    var show = !!(match && (match.over || disconnected) && !VK_EDIT);
     if (show !== overVisible){
       overVisible = show;
       overOverlay.hidden = !show;
@@ -9959,23 +10836,43 @@ function initDOM(){
         overOverlay.classList.add('arming');
         overBtnRestart.disabled = true;
         overBtnNewSeed.disabled = true;
+        overBtnBackAI.disabled = true;
       } else if (document.activeElement &&
                  overOverlay.contains(document.activeElement)){
         document.activeElement.blur();
       }
     }
-    if (show && overOverlay.classList.contains('arming') &&
+    if (!show) return;
+    /* 友達対戦: 再戦は両者が押したら新しいseedで開始。
+       切断時はAI対戦に戻るボタンだけ出す */
+    if (online){
+      overBtnNewSeed.hidden = true;
+      overBtnBackAI.hidden = false;
+      overBtnRestart.hidden = disconnected;
+      overBtnRestart.textContent = ONLINE.rematchMe
+        ? '相手の再戦待ち…'
+        : ONLINE.rematchRemote ? '↺ 再戦する（相手が希望中）' : '↺ 再戦する';
+    } else {
+      overBtnNewSeed.hidden = false;
+      overBtnBackAI.hidden = true;
+      overBtnRestart.hidden = false;
+      overBtnRestart.textContent = '↺ 再戦（同じseed）';
+    }
+    if (overOverlay.classList.contains('arming') &&
         now - overShownAt >= 700){
       overOverlay.classList.remove('arming');
-      overBtnRestart.disabled = false;
-      overBtnNewSeed.disabled = false;
     }
+    var armed = overOverlay.classList.contains('arming');
+    overBtnRestart.disabled = armed ||
+      (online && (ONLINE.rematchMe || ONLINE.state !== 'connected'));
+    overBtnNewSeed.disabled = armed;
+    overBtnBackAI.disabled = armed;
   }
   function overRestart(seed, btn){
     if (!match || !match.over ||
         overOverlay.classList.contains('arming')) return;
     btn.blur(); /* Space（ホールド）で再クリックされないようフォーカスを外す */
-    restart(seed);
+    restart(seed); /* 友達対戦中は再戦希望として扱われる */
   }
   overBtnRestart.addEventListener('click', function(){
     overRestart(match.seed, overBtnRestart);
@@ -9983,6 +10880,73 @@ function initDOM(){
   overBtnNewSeed.addEventListener('click', function(){
     overRestart(Math.floor(Math.random()*1000000000), overBtnNewSeed);
   });
+  overBtnBackAI.addEventListener('click', function(){
+    if (overOverlay.classList.contains('arming')) return;
+    overBtnBackAI.blur();
+    closeMenu();
+    onlineBackToAI();
+  });
+  /* ---- 友達対戦UI配線 ---- */
+  var friendPanel = document.getElementById('friendPanel');
+  var friendToggle = document.getElementById('btnFriendToggle');
+  friendToggle.addEventListener('click', function(){
+    friendToggle.blur();
+    friendPanel.hidden = !friendPanel.hidden;
+    friendToggle.setAttribute('aria-expanded',
+      friendPanel.hidden ? 'false' : 'true');
+    if (!friendPanel.hidden) updateFriendUI();
+  });
+  document.getElementById('btnFriendCreate').addEventListener('click',
+    function(ev){ ev.currentTarget.blur(); onlineCreateRoom(); });
+  var friendCodeInput = document.getElementById('friendCodeInput');
+  function joinFromInput(){
+    friendCodeInput.blur();
+    onlineJoinRoom(friendCodeInput.value);
+  }
+  document.getElementById('btnFriendJoin').addEventListener('click',
+    function(ev){ ev.currentTarget.blur(); joinFromInput(); });
+  friendCodeInput.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter'){ ev.preventDefault(); joinFromInput(); }
+    ev.stopPropagation(); /* 入力中のキーで対戦を動かさない */
+  });
+  document.getElementById('btnFriendCopy').addEventListener('click',
+    function(ev){
+      ev.currentTarget.blur();
+      if (!ONLINE.code) return;
+      function copied(){
+        onlineSetStatus('コード ' + ONLINE.code +
+          ' をコピーしました。友達に伝えてください');
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(ONLINE.code).then(copied,
+          function(){ fallbackCopy(); });
+      } else fallbackCopy();
+      function fallbackCopy(){
+        var ta = document.createElement('textarea');
+        ta.value = ONLINE.code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); copied(); }
+        catch (e) {
+          onlineSetStatus('コードは ' + ONLINE.code + ' です', true);
+        }
+        ta.remove();
+      }
+    });
+  document.getElementById('btnFriendDisconnect').addEventListener('click',
+    function(ev){ ev.currentTarget.blur(); onlineDisconnect(); });
+  document.getElementById('btnFriendBackAI').addEventListener('click',
+    function(ev){
+      ev.currentTarget.blur();
+      closeMenu();
+      onlineBackToAI();
+    });
+  window.addEventListener('beforeunload', function(){
+    if (ONLINE.state === 'connected') onlineSend({ t:'bye' });
+  });
+  updateFriendUI();
   document.getElementById('aiLevel').addEventListener('change', function(ev){
     match.aiLevel = parseInt(ev.target.value,10);
   });
@@ -10040,6 +11004,10 @@ function initDOM(){
   window.__vkSyncSize = syncSizeEl;
   function setEditMode(on){
     if (on === VK_EDIT) return;
+    if (on && match && match.online){
+      setStatus('友達対戦中はボタン編集できません');
+      return;
+    }
     VK_EDIT = on;
     // 押しっぱなし状態を持ち越さない
     input.held = {}; input.dirStack = []; input.buffer = [];
@@ -10501,6 +11469,17 @@ if (typeof module !== 'undefined' && module.exports){
       OWN:OWN, OPP:OPP }; },
     getCCState:function(){ return ccState; },
     sanitizeHandicap:sanitizeHandicap, handicapLabel:handicapLabel,
+    ONLINE:ONLINE, onlineCreateRoom:onlineCreateRoom,
+    onlineJoinRoom:onlineJoinRoom, onlineDisconnect:onlineDisconnect,
+    onlineBackToAI:onlineBackToAI,
+    onlineRequestRematch:onlineRequestRematch,
+    onlineHandleMessage:onlineHandleMessage,
+    onlineSendSnapshot:onlineSendSnapshot,
+    onlineBuildSnapshot:onlineBuildSnapshot,
+    onlineApplySnapshot:onlineApplySnapshot,
+    onlineNormalizeCode:onlineNormalizeCode,
+    getMatch:function(){ return match; },
+    setMatch:function(m){ match = m; },
     getHandicap:function(){ return HANDICAP; },
     setHandicap:function(hc){ HANDICAP = sanitizeHandicap(hc); } };
 }
