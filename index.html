@@ -33,6 +33,17 @@
   }
   #toolbar button:active { background: #2a3550; }
   #status { color: #9fd8ff; font-weight: 600; }
+  .pendingNote { color: #ffd479; font-weight: 700; }
+  #toolbar button.btnApplySettings, .pendingBar button.btnApplySettings {
+    background: #ffd479; color: #231a02; border: 1px solid #ffe9b0;
+    border-radius: 8px; padding: 4px 12px; cursor: pointer; font-weight: 700;
+  }
+  #toolbar button.btnApplySettings:active,
+  .pendingBar button.btnApplySettings:active { background: #ffca4f; }
+  .pendingBar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    color: #ffd479; font-weight: 700; margin: 8px 0 2px;
+  }
   [hidden] { display: none !important; }
   #toolbar.editing .grp:not(.editGrp):not(.editBtnGrp) { display: none; }
   #toolbar #btnEdit.on, #toolbar #btnEditDone { background: #7a5b12; border-color: #ffd479; color: #ffe9b0; }
@@ -312,7 +323,7 @@
   <span class="grp"><button id="btnRestart" type="button">↺ 再戦（同じseed）</button></span>
   <span class="grp"><button id="btnNewSeed" type="button">新しいseed</button></span>
   <span class="grp"><label for="ruleSel">ルール</label>
-    <select id="ruleSel" title="ルール切替（切替すると同じseedで再戦）">
+    <select id="ruleSel" title="ルール切替（次の再戦から反映）">
       <option value="techmino" selected>Techmino準拠</option>
       <option value="ppt2">ぷよテト2準拠</option>
     </select></span>
@@ -330,7 +341,7 @@
       <option value="mirrored">左右反転</option>
     </select></span>
   <span class="grp"><label for="hcCut">ハンデ 自分への攻撃</label>
-    <select id="hcCut" title="AIから受ける攻撃のカット率（変更すると同じseedで再戦）">
+    <select id="hcCut" title="AIから受ける攻撃のカット率（次の再戦から反映）">
       <option value="0" selected>カットなし</option>
       <option value="25">25%カット</option>
       <option value="50">50%カット</option>
@@ -338,14 +349,14 @@
       <option value="100">100%カット</option>
     </select></span>
   <span class="grp"><label for="hcSpeed">AIの速度</label>
-    <select id="hcSpeed" title="AIの手間隔（目標pps）の倍率（変更すると同じseedで再戦）">
+    <select id="hcSpeed" title="AIの手間隔（目標pps）の倍率（次の再戦から反映）">
       <option value="100" selected>100%</option>
       <option value="80">80%</option>
       <option value="60">60%</option>
       <option value="40">40%</option>
     </select></span>
   <span class="grp"><label for="hcGarbage">AI初期おじゃま</label>
-    <select id="hcGarbage" title="対戦開始時にAI盤面の下に積むおじゃま（変更すると同じseedで再戦）">
+    <select id="hcGarbage" title="対戦開始時にAI盤面の下に積むおじゃま（次の再戦から反映）">
       <option value="0" selected>なし</option>
       <option value="2">2段</option>
       <option value="4">4段</option>
@@ -354,7 +365,7 @@
       <option value="10">10段</option>
     </select></span>
   <span class="grp"><label for="hcAtk">自分の攻撃</label>
-    <select id="hcAtk" title="ライン消去のたびに自分の火力へ加算（変更すると同じseedで再戦）">
+    <select id="hcAtk" title="ライン消去のたびに自分の火力へ加算（次の再戦から反映）">
       <option value="0" selected>＋0</option>
       <option value="1">＋1</option>
       <option value="2">＋2</option>
@@ -376,6 +387,7 @@
     title="ツールバーと設定を隠して盤面を最大化">UIを隠す</button></span>
   <span id="fsHint" hidden>このブラウザは全画面非対応です。「UIを隠す」で最大化できます。
     共有メニューから「ホーム画面に追加」するとブラウザのバーなしで開けます。</span>
+  <span class="grp pendingGrp" hidden><span class="pendingNote">設定は次の再戦から反映されます</span><button class="btnApplySettings" type="button">設定を反映して再戦</button></span>
   <span id="status"></span>
 </div>
 <div id="portraitHint">📱 「横画面」ボタンを押すと、端末を横に倒して遊べる回転表示になります</div>
@@ -392,6 +404,7 @@
 <div class="panel">
   <details id="settingsBox">
     <summary>操作設定（初期値は<span id="settingsPresetName">Techmino本家デフォルト</span>）</summary>
+    <p class="pendingBar" hidden><span>設定は次の再戦から反映されます</span><button class="btnApplySettings" type="button">設定を反映して再戦</button></p>
     <div class="setGrid">
       <label>DAS <input type="number" id="setDAS" value="10" min="0" max="30"> <span class="unit" id="unitDAS">フレーム（初期10）</span></label>
       <label>ARR <input type="number" id="setARR" value="2" min="0" max="15"> <span class="unit" id="unitARR">フレーム（初期2、0=瞬間移動）</span></label>
@@ -470,8 +483,11 @@
     割合として保存され、以後も同じ割合に固定されます。リセットで初期割合に戻ります。
     縦持ち回転表示や高さの低い横画面ではツールバーは
     初期状態で折りたたまれ、画面隅の「☰」ボタンで開けます。☰はUI非表示・全画面・回転表示でも常に出ます）。
-    対戦開始・再戦・ルール／ハンデ切替時は、盤面とNEXT/HOLDが見えた状態で3→2→1のカウントダウンが大きく出てから始まります（カウント中は両者操作できません）。
-    ハンデはメニューの「自分への攻撃カット」「AIの速度」「AI初期おじゃま」「自分の攻撃＋」で段階選択でき、この端末に保存されます（初期値はハンデなし。変更すると同じseedで再戦が始まります）。効いている間は画面上部に小さく表示されます。
+    対戦開始・再戦時は、盤面とNEXT/HOLDが見えた状態で3→2→1のカウントダウンが大きく出てから始まります（カウント中は両者操作できません）。
+    メニュー（☰・操作設定・カスタム）を開いている間は対戦が一時停止し、閉じると元の対戦がそのまま再開します。
+    ルール・ハンデ・カスタムなどの設定を変更しても対戦は始まらず、保存だけされて「次の再戦から反映されます」と表示されます。
+    すぐに反映したいときは「設定を反映して再戦」を押してください（同じseedでカウントダウン付きで再戦が始まります）。
+    ハンデはメニューの「自分への攻撃カット」「AIの速度」「AI初期おじゃま」「自分の攻撃＋」で段階選択でき、この端末に保存されます（初期値はハンデなし）。効いている間は画面上部に小さく表示されます。
     キーボードはTechmino標準: <kbd>←</kbd><kbd>→</kbd>移動 <kbd>X</kbd>右回転 <kbd>Z</kbd>左回転 <kbd>C</kbd>180度回転（ぷよテト2準拠では無効）
     <kbd>↑</kbd>ハードドロップ <kbd>↓</kbd>ソフトドロップ <kbd>Space</kbd>ホールド
     <kbd>A</kbd>func1=ポーズ <kbd>S</kbd>func2=再戦 <kbd>R</kbd>再戦。
@@ -491,9 +507,13 @@
 
   <details id="customBox">
     <summary>カスタム（Techminoカスタムゲーム全項目）</summary>
+    <p class="pendingBar" hidden><span>設定は次の再戦から反映されます</span><button class="btnApplySettings" type="button">設定を反映して再戦</button></p>
     <p class="dim">Techmino本家 <i>parts/scenes/customGame.lua</i> の設定項目を
-    対戦（自分+AIの両者）に適用します。変更すると同じseedで再戦が始まります
-    （bg/bgmだけ即時反映）。設定はこの端末に保存され、
+    対戦（自分+AIの両者）に適用します。変更しても対戦は始まらず、
+    保存だけされて次の再戦から反映されます（bg/bgmだけ即時反映）。
+    メニューを閉じると元の対戦がそのまま再開し、
+    「設定を反映して再戦」を押したときだけ同じseedで再戦が始まります。
+    設定はこの端末に保存され、
     「カスタム初期値に戻す」で現行の対戦初期値に戻ります。
     drop/lock/wait/easyFresh/freshLimit/holdCount/nextCount は上の操作設定と共通です。
     おじゃまの「穴が変わる確率」「発生までの猶予」「一度にせり上がる上限」は
@@ -636,7 +656,8 @@
     2ライン以上はフルTスピンか通常消しとして扱います。</p>
     </div>
     <p class="dim">ルールはツールバーの「ルール」で切り替えられ、選択はこの端末に保存されます。
-    切り替えると同じseedで再戦が始まり、AIも切り替わります
+    切り替えても対戦は始まらず、次の再戦（「設定を反映して再戦」を含む）から
+    新しいルールとAIに切り替わります
     （Techmino準拠=Cold Clear、ぷよテト2準拠=Hoiko移植。初期化失敗時は自作AIへ
     フォールバックして表示します）。火力表示・統計も選択中ルールに従います。
     自作AIは「到達可能な全配置（スピン・スライド含む）を列挙→評価関数＋
@@ -1324,7 +1345,9 @@ function fullMask(){ return (1 << W) - 1; }
    移植したもの。デフォルトは現行の対戦初期値（gameEnv0.lua準拠＋ARE）。
    drop/lock/wait/easyFresh/freshLimit/holdCount/nextCount は操作設定
    （SETTINGS）と共通で、変更すると両パネルに反映される。
-   変更すると同じseedで再戦が始まる（bg/bgmだけは即時反映）。
+   変更しても対戦は始まらず、保存だけされて次の再戦から反映される
+   （bg/bgmだけは即時反映）。現在の対戦はmatch.customの
+   スナップショットで進むため、変更が途中の対戦に漏れない。
    garbageHoleChange/garbageDelay/garbageRiseLimit は対戦用に追加した
    おじゃま設定（両者に適用）。garbageHoleChange=-1 は「現行」=
    1回の攻撃内は穴を共有し、攻撃が分かれれば穴も分かれる従来挙動で、
@@ -1522,7 +1545,14 @@ function handicapLabel(hc){
   if (hc.atk > 0) parts.push('自分の攻撃+' + hc.atk);
   return 'ハンデ ' + parts.join('・');
 }
-function nextCount(rule){
+function nextCount(rule, custom){
+  /* custom（現在の対戦のスナップショット）が渡されたらその値で判定し、
+     未反映の設定変更が現在の対戦のNEXT表示に漏れないようにする */
+  if (custom){
+    if (custom.nextCount !== CUSTOM_DEFAULTS.nextCount)
+      return Math.max(0, Math.min(10, custom.nextCount));
+    return rule === 'ppt2' ? 5 : Math.max(0, Math.min(10, custom.nextCount));
+  }
   /* カスタムでnextCountを変更したら両ルール共通でその値を使う */
   if (typeof CUSTOM !== 'undefined' && CUSTOM &&
       CUSTOM.nextCount !== CUSTOM_DEFAULTS.nextCount)
@@ -6286,8 +6316,10 @@ function nextSeqPiece(p, mode){
   }
 }
 function refillQueue(p){
-  var mode = (typeof CUSTOM !== 'undefined' && CUSTOM)
-    ? CUSTOM.sequence : 'bag';
+  /* 対戦開始時のsequenceをseqStateに固定し、途中の設定変更
+     （次の再戦から反映）が現在のミノ順に漏れないようにする */
+  var mode = (p.seqState && p.seqState.mode) ||
+    ((typeof CUSTOM !== 'undefined' && CUSTOM) ? CUSTOM.sequence : 'bag');
   while (p.queue.length < 21) p.queue.push(nextSeqPiece(p, mode));
 }
 function pendingTotal(p){
@@ -6306,8 +6338,10 @@ function spawnPiece(match, p, type){
   p.prevCur = null; /* 出現・ホールド直後は描画補間しない（出現位置にそのまま出す） */
   p.gravTimer = 0; p.lockTimer = 0; p.spawnFrame = match.frame;
   /* freshLimitはプレイヤーとAIで共通（操作設定に追従） */
-  p.freshLeft = (typeof SETTINGS !== 'undefined' && SETTINGS)
-    ? SETTINGS.freshLimit : Infinity;
+  p.freshLeft = (match.custom && match.custom.freshLimit !== undefined)
+    ? match.custom.freshLimit
+    : (typeof SETTINGS !== 'undefined' && SETTINGS)
+      ? SETTINGS.freshLimit : Infinity;
   p.maxYReached = y;
   if (!p.isAI){
     /* IRS/IMS/IHS（irscut含む）を先に処理し、出現位置で詰まっていれば
@@ -6465,7 +6499,8 @@ var OSPIN_LIST = [
   [323,'O',0,-1,-1,2],[332,'O',0,-2,-1,2],[322,'O',0,-1,-2,2]
 ];
 function tryOspin(p, dir){
-  if (!CUSTOM.ospin || !p.cur || p.cur.type !== 'O') return false;
+  var ospinOn = p.ospinEnabled !== undefined ? p.ospinEnabled : CUSTOM.ospin;
+  if (!ospinOn || !p.cur || p.cur.type !== 'O') return false;
   var x = p.cur.x, y = p.cur.y;
   var grounded = collideBoard(p.board,'O',0,x,y+1);
   if (!grounded) return false;
@@ -6526,7 +6561,8 @@ function freshLock(p){
   if (goDown) p.maxYReached = p.cur.y;
   var grounded = collideBoard(p.board,p.cur.type,p.cur.rot,p.cur.x,p.cur.y+1);
   if (!grounded && !goDown) return;
-  var easy = typeof SETTINGS === 'undefined' || !SETTINGS || SETTINGS.easyFresh;
+  var easy = p.easyFreshEnabled !== undefined ? p.easyFreshEnabled
+    : (typeof SETTINGS === 'undefined' || !SETTINGS || SETTINGS.easyFresh);
   if (!easy && !goDown) return;
   if (p.freshLeft === undefined) p.freshLeft = Infinity;
   if (!(p.freshLeft > 0)) return;
@@ -6922,7 +6958,7 @@ function killPlayer(match, p){
     p.pending = [];
     p.garbageHoleCarry = null;
     p.b2b = 0; p.combo = 0; p.cur = null;
-    p.areTimer = Math.max(30, areFramesFor(match.rule));
+    p.areTimer = Math.max(30, match.custom ? match.custom.wait : areFramesFor(match.rule));
     p.popup = 'REVIVE! 残り' + p.life;
     p.popupTimer = 90;
     if (p.isAI){ p.aiPlan = null; p.aiNextPlan = null; p.ccNeedInit = true; }
@@ -6952,6 +6988,8 @@ function makeMatch(seed, aiLevel, rule){
     p.life = match.custom.life;
     p.holdLeft = match.custom.holdCount;
     p.canHold = p.holdLeft > 0;
+    p.ospinEnabled = !!match.custom.ospin;
+    p.easyFreshEnabled = !!match.custom.easyFresh;
   });
   /* eventSet dig系: 開始時におじゃまを積む */
   var digInit = 0;
@@ -7320,6 +7358,7 @@ function pressAction(match, act){
     }
     return;
   }
+  if (match.paused || match.over) return; /* メニュー表示中などは入力で進めない */
   var p = match.players[0];
   /* hurry: キーを押すと出現待ちがhurryフレームまで短縮される */
   if (!p.cur && !p.dead && match.custom &&
@@ -7559,7 +7598,8 @@ function updateHuman(match){
   if (p.cur && collideBoard(p.board,p.cur.type,p.cur.rot,p.cur.x,p.cur.y+1)){
     if (p.cur.y > p.maxYReached) p.maxYReached = p.cur.y;
     p.lockTimer++;
-    if (p.lockTimer > SETTINGS.lock) lockPiece(match, p, true);
+    if (p.lockTimer > (match.custom ? match.custom.lock : SETTINGS.lock))
+      lockPiece(match, p, true);
   } else {
     p.lockTimer = 0;
   }
@@ -7809,7 +7849,7 @@ function aiPhysicsFrame(match, p){
   if (p.cur && aiGrounded(p)){
     if (p.cur.y > p.maxYReached) p.maxYReached = p.cur.y;
     p.lockTimer++;
-    if (p.lockTimer > SETTINGS.lock){
+    if (p.lockTimer > (match.custom ? match.custom.lock : SETTINGS.lock)){
       p.aiPlan = null;
       lockPiece(match, p, true); /* 自動ロック（プレイヤーと同じ） */
     }
@@ -8192,6 +8232,8 @@ var VK_OLD_LAYOUTS = [
   }
 ];
 var match = null, vkPreset = 'default', ripples = [];
+/* メニュー表示中の一時停止と、未反映（次の再戦から反映）の設定変更 */
+var menuPauseActive = false, menuWasPaused = false, settingsPending = false;
 /* 描画補間: 固定ステップの余り時間ぶん、前フレーム位置から現在位置へ
    寄せて描く（物理・入力判定は変えない）。追いつき更新は最大3回までに
    抑え、フレーム落ち時に複数マス跳んで見えるのを防ぐ（余った時間は捨てる）。 */
@@ -8509,7 +8551,7 @@ function drawMainPlayer(ctx, p){
   // NEXT（盤面右に縦列）
   ctx.fillStyle = '#93a0ba';
   ctx.fillText('NEXT', g.nextX+g.nextW/2, g.y+8);
-  var nNext = nextCount(match.rule);
+  var nNext = nextCount(match.rule, match.custom);
   var slotH = nNext > 0 ? Math.min(g.nextSlotH, g.h / nNext) : g.nextSlotH;
   for (var ni=0; ni<nNext; ni++){
     var sy = g.nextY + ni*slotH;
@@ -8553,7 +8595,7 @@ function drawOpponent(ctx, p){
   ctx.strokeRect(g.sideX, g.y, g.sideW, holdH);
   drawMiniPiece(ctx, p.hold, g.sideX+g.sideW/2, g.y+holdH/2,
                 g.cell*0.62, !p.canHold);
-  var n = nextCount(match.rule);
+  var n = nextCount(match.rule, match.custom);
   var slotH = n > 0 ? (g.h - holdH) / n : 0;
   for (var ni=0; ni<n; ni++){
     var sy = g.y + holdH + ni*slotH;
@@ -9552,6 +9594,19 @@ function render(ctx){
       ctx.fillText(hcLabel, STAGE_W - Math.max(16, 0.07*STAGE_W), 46);
     }
   }
+  if (settingsPending){
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = '#ffd479';
+    if (OPP && OPP.mirrored){
+      ctx.textAlign = 'left';
+      ctx.fillText('設定変更あり（次の再戦から反映）',
+                   Math.max(16, 0.07*STAGE_W), 94);
+    } else {
+      ctx.textAlign = 'right';
+      ctx.fillText('設定変更あり（次の再戦から反映）',
+                   STAGE_W - Math.max(16, 0.07*STAGE_W), 94);
+    }
+  }
   drawPlayer(ctx, match.players[0], 0);
   drawPlayer(ctx, match.players[1], 1);
   updateWinDisp();
@@ -9606,7 +9661,8 @@ function render(ctx){
     ctx.fillText(msg, STAGE_W/2, match.over ? STAGE_H/2-105 : STAGE_H/2-40);
     if (!match.over){
       ctx.font = '22px sans-serif'; ctx.fillStyle = '#c8d2e6';
-      ctx.fillText('func1 / A / ポーズボタンで再開', STAGE_W/2, STAGE_H/2+15);
+      ctx.fillText(menuPauseActive ? 'メニューを閉じると再開します'
+                   : 'func1 / A / ポーズボタンで再開', STAGE_W/2, STAGE_H/2+15);
     }
     drawVK(ctx);
     drawWinRate(ctx); /* 暗転の上でも最終勝率が読めるように */
@@ -9621,8 +9677,45 @@ function setStatus(msg){
 function onMatchEnd(m){
   setStatus(m.winner === m.players[0] ? '🎉 あなたの勝ち！' : 'AIの勝ち…再戦しよう');
 }
+function syncPendingUI(){
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.pendingGrp, .pendingBar').forEach(function(el){
+    el.hidden = !settingsPending;
+  });
+}
+function markSettingsPending(msg){
+  settingsPending = true;
+  syncPendingUI();
+  setStatus(msg || '設定を保存しました（次の再戦から反映されます）');
+}
+/* メニューを開いている間だけ対戦を一時停止する。元のポーズ状態を
+   覚えておき、閉じたらそのまま戻す（元の対戦が再開する）。 */
+function setMenuPaused(on){
+  if (on === menuPauseActive) return;
+  menuPauseActive = on;
+  if (!match){ menuWasPaused = false; return; }
+  if (on){
+    menuWasPaused = match.paused;
+    match.paused = true;
+    input.held = {}; input.dirStack = []; input.buffer = [];
+    input.dasCharge = 0; input.sdCharge = 0;
+  } else {
+    match.paused = menuWasPaused;
+  }
+  if (!match.over)
+    setStatus(on ? 'メニュー表示中（一時停止）'
+      : settingsPending ? '設定は次の再戦から反映されます'
+      : match.paused ? 'ポーズ中' : '');
+}
 function togglePause(){
   if (VK_EDIT || !match || match.over) return;
+  if (menuPauseActive){
+    /* メニュー表示中は「閉じた後のポーズ状態」を切り替える */
+    menuWasPaused = !menuWasPaused;
+    setStatus(menuWasPaused ? 'メニューを閉じてもポーズ中'
+                            : 'メニューを閉じると再開します');
+    return;
+  }
   match.paused = !match.paused;
   setStatus(match.paused ? 'ポーズ中' : '');
 }
@@ -9658,9 +9751,14 @@ function restart(seed){
     ensureCCWorker(); /* セッション初期化は初手の探索要求時に行う */
   }
   startMatch(match);
-  /* 開始・再戦・ルール／ハンデ切替のたびに3→2→1カウントダウン。
-     盤面とNEXT/HOLDは表示したまま、両者とも操作できない。 */
+  /* 開始・再戦のたびに3→2→1カウントダウン。
+     盤面とNEXT/HOLDは表示したまま、両者とも操作できない。
+     未反映の設定はこの再戦で反映済みになる。メニューを開いたまま
+     再戦した場合は、閉じるまで新しい対戦も一時停止したままにする。 */
   match.countdown = 180;
+  settingsPending = false;
+  syncPendingUI();
+  if (menuPauseActive){ menuWasPaused = false; match.paused = true; }
   setStatus(currentRule === 'ppt2' && hoikoState === 'failed'
     ? 'Hoiko移植AIの初期化に失敗したため、自作AIで対戦します'
     : currentRule !== 'ppt2' && ccState === 'failed'
@@ -9711,7 +9809,41 @@ function initDOM(){
     menuBtn.textContent = collapsed ||
       document.body.classList.contains('ui-hidden') ? '☰' : '✕';
     menuBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    syncMenuPause();
   }
+  /* メニュー = ☰で開いたツールバー、または設定パネル（details）。
+     開いている間は対戦を一時停止し、全部閉じたら元の対戦を再開する。
+     デスクトップで常時見えているツールバー（toolbarOpen=null）は
+     「開いた」扱いにしないので、対戦は止まらない。 */
+  function isMenuOpen(){
+    if (toolbarOpen === true) return true;
+    var open = false;
+    document.querySelectorAll('.panel details').forEach(function(d){
+      if (d.open) open = true;
+    });
+    return open;
+  }
+  function syncMenuPause(){ setMenuPaused(isMenuOpen()); }
+  function closeMenu(){
+    document.querySelectorAll('.panel details').forEach(function(d){
+      d.open = false;
+    });
+    toolbarOpen = false;
+    refreshToolbar();
+  }
+  document.querySelectorAll('.panel details').forEach(function(d){
+    d.addEventListener('toggle', syncMenuPause);
+  });
+  /* 「設定を反映して再戦」: メニューを閉じて、同じseedで
+     カウントダウン付きで再戦する（このときだけ新設定で始まる） */
+  document.querySelectorAll('.btnApplySettings').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btn.blur();
+      var seed = match ? match.seed : Math.floor(Math.random()*1000000000);
+      closeMenu();
+      restart(seed);
+    });
+  });
   function applyViewport(){
     var vv = window.visualViewport;
     var vw = vv ? vv.width : window.innerWidth;
@@ -9804,9 +9936,11 @@ function initDOM(){
   restart(Math.floor(Math.random()*1000000000));
   // ツールバー
   document.getElementById('btnPause').addEventListener('click', togglePause);
-  document.getElementById('btnRestart').addEventListener('click', function(){ restart(match.seed); });
+  document.getElementById('btnRestart').addEventListener('click', function(){
+    var seed = match.seed; closeMenu(); restart(seed);
+  });
   document.getElementById('btnNewSeed').addEventListener('click', function(){
-    restart(Math.floor(Math.random()*1000000000));
+    closeMenu(); restart(Math.floor(Math.random()*1000000000));
   });
   /* ゲーム終了時の中央再戦ボタン。ツールバーが折りたたまれていても
      （fit-mode・UI非表示・回転表示）必ず押せるよう、終了状態に合わせて
@@ -9857,14 +9991,17 @@ function initDOM(){
   ruleEl.addEventListener('change', function(ev){
     currentRule = ev.target.value === 'ppt2' ? 'ppt2' : 'techmino';
     saveRule();
-    applyRuleSettings(currentRule); /* ハンドリングプリセットも切り替える */
+    applyRuleSettings(currentRule); /* ハンドリングプリセット表示も切り替える */
+    updateRulePanel();
     vkSelected = null;
-    restart(match.seed); /* 同じseedで新ルールの対戦を開始 */
-    setStatus(currentRule === 'ppt2'
-      ? 'ぷよぷよテトリス2準拠で再戦' : 'Techmino準拠で再戦');
+    /* 対戦は始まらない。現在の対戦はmatch.ruleのまま進み、
+       次の再戦から新ルールになる */
+    markSettingsPending(currentRule === 'ppt2'
+      ? 'ぷよぷよテトリス2準拠は次の再戦から反映されます'
+      : 'Techmino準拠は次の再戦から反映されます');
   });
-  /* ハンデ: 段階選択を保存し、変更したら同じseedで再戦
-     （初期おじゃまも含め、表示と実際の効きを一致させる） */
+  /* ハンデ: 段階選択を保存だけし、次の再戦から反映する
+     （現在の対戦はmatch.handicapのスナップショットで進む） */
   [['hcCut','cut'],['hcSpeed','speed'],['hcGarbage','garbage'],
    ['hcAtk','atk']].forEach(function(pair){
     var el = document.getElementById(pair[0]);
@@ -9875,9 +10012,9 @@ function initDOM(){
       HANDICAP = sanitizeHandicap(HANDICAP);
       ev.target.value = String(HANDICAP[pair[1]]);
       saveHandicap();
-      restart(match.seed);
-      setStatus(handicapActive(HANDICAP)
-        ? handicapLabel(HANDICAP) + 'で再戦' : 'ハンデなしで再戦');
+      markSettingsPending(handicapActive(HANDICAP)
+        ? handicapLabel(HANDICAP) + 'は次の再戦から反映されます'
+        : 'ハンデなしは次の再戦から反映されます');
     });
   });
   var presetEl = document.getElementById('vkPreset');
@@ -9908,11 +10045,13 @@ function initDOM(){
     input.held = {}; input.dirStack = []; input.buffer = [];
     input.dasCharge = 0; input.sdCharge = 0;
     if (on){
-      editWasPaused = match.paused;
+      /* メニュー一時停止中なら、その下の元のポーズ状態を引き継ぐ */
+      editWasPaused = menuPauseActive ? menuWasPaused : match.paused;
       match.paused = true;
       vkSelected = null;
     } else {
       match.paused = editWasPaused;
+      if (menuPauseActive) menuWasPaused = editWasPaused;
       saveVK();
     }
     toolbarOpen = on ? true : null;
@@ -9925,6 +10064,8 @@ function initDOM(){
     resetBtn.classList.remove('armed');
     resetBtn.textContent = 'リセット';
     syncSizeEl();
+    syncMenuPause();
+    if (menuPauseActive) match.paused = true;
     setStatus(on ? 'ボタン編集：ドラッグで移動' : '配置を保存しました');
   }
   window.__vkSetEdit = setEditMode;
@@ -10017,6 +10158,7 @@ function initDOM(){
   }
   document.getElementById('btnUiHide').addEventListener('click', function(){
     if (VK_EDIT) setEditMode(false);
+    closeMenu(); /* メニュー一時停止を残さない */
     uiHiddenByFs = false;
     setUiHidden(true);
   });
@@ -10033,6 +10175,7 @@ function initDOM(){
       return;
     }
     if (VK_EDIT) setEditMode(false);
+    closeMenu(); /* メニュー一時停止を残さない */
     setUiHidden(true); /* 全画面でもツールバーは畳んで盤面だけにする */
     uiHiddenByFs = true;
     var req = fsTarget.requestFullscreen ||
@@ -10099,6 +10242,12 @@ function initDOM(){
       syncCustomFromSettings();
       refreshCustomPanel();
       if (key === 'showIns') queueViewport();
+      /* カスタムと共通の項目（重力・ロック・ARE・easyFresh・
+         freshLimit・ホールド回数・NEXT数）は現在の対戦に漏らさず、
+         次の再戦から反映する。DAS/ARRなど操作感の項目は即時反映。 */
+      if (['grav','lock','are','easyFresh','freshLimit',
+           'holdCount','nextCount'].indexOf(key) >= 0)
+        markSettingsPending();
     }
     el.addEventListener('change', apply);
     el.addEventListener('input', apply);
@@ -10138,12 +10287,14 @@ function initDOM(){
       syncSettingsFromCustom();
       refreshSettingsPanel();
       refreshCustomPanel();
-      if (k === 'bg') return;
+      if (k === 'bg'){
+        if (match && match.custom) match.custom.bg = CUSTOM.bg;
+        return;
+      }
       if (k === 'bgm'){ applyBgm(); return; }
-      applyFieldSize();
-      queueViewport();
-      if (match) restart(match.seed);
-      setStatus('カスタム設定を変更しました（同じseedで再戦）');
+      /* 対戦は始まらない。盤面サイズ（applyFieldSize）も含め、
+         次の再戦（restart）でまとめて反映される */
+      markSettingsPending('カスタム設定を保存しました（次の再戦から反映されます）');
     });
   });
   document.getElementById('btnCustomReset').addEventListener('click', function(){
@@ -10154,26 +10305,25 @@ function initDOM(){
     refreshSettingsPanel();
     refreshCustomPanel();
     applyBgm();
-    applyFieldSize();
-    queueViewport();
-    if (match) restart(match.seed);
-    setStatus('カスタム設定を初期値に戻しました');
+    if (match && match.custom) match.custom.bg = CUSTOM.bg;
+    markSettingsPending('カスタム設定を初期値に戻しました（次の再戦から反映されます）');
   });
   syncSettingsPanel(); /* 現在ルールの保存済み設定（なければそのルールの初期値）を表示 */
   document.getElementById('btnSettingsReset').addEventListener('click', function(){
     resetSettingsToRule(currentRule); /* ルールに応じた初期値に戻す */
     syncSettingsPanel();
-    if (match && match.players[0] && !match.players[0].cur){
-      match.players[0].holdLeft = SETTINGS.holdCount;
-      match.players[0].canHold = SETTINGS.holdCount > 0;
-    }
-    setStatus(currentRule === 'ppt2'
-      ? '操作設定をぷよテト初期値（DAS10/ARR2/ARE6）に戻しました'
-      : '操作設定をTechmino初期値に戻しました');
+    syncCustomFromSettings();
+    refreshCustomPanel();
+    markSettingsPending(currentRule === 'ppt2'
+      ? '操作設定をぷよテト初期値（DAS10/ARR2/ARE6）に戻しました（次の再戦から反映されます）'
+      : '操作設定をTechmino初期値に戻しました（次の再戦から反映されます）');
   });
   // キーボード
   window.addEventListener('keydown', function(ev){
     var k = ev.key.length===1 ? ev.key.toLowerCase() : ev.key;
+    /* 設定入力中のキー（RやSpaceなど）で対戦を動かさない */
+    var tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (VK_EDIT){
       if (k==='Escape' && window.__vkSetEdit) window.__vkSetEdit(false);
       return;
@@ -10189,6 +10339,8 @@ function initDOM(){
     else pressAction(match, act);
   });
   window.addEventListener('keyup', function(ev){
+    var tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     var k = ev.key.length===1 ? ev.key.toLowerCase() : ev.key;
     var act = KEY_MAP[k];
     if (act && act!=='func1' && act!=='func2') releaseAction(act);
