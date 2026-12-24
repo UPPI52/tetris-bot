@@ -149,8 +149,8 @@
   #fsHint { color: #93a0ba; font-size: 11.5px; }
   #btnUiRestore {
     display: none; position: absolute; z-index: 30;
-    top: max(8px, env(safe-area-inset-top, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--menu-bottom, 8px) + 44px);
+    left: var(--menu-left, 8px);
     min-height: 32px; padding: 2px 10px; font-size: 12px;
     background: rgba(27,33,48,0.72); color: #e8ecf4;
     border: 1px solid rgba(147,160,186,0.55); border-radius: 999px;
@@ -171,7 +171,7 @@
   body.ui-hidden #stageWrap {
     width: min(100vw, calc(100dvh * 2.1667)); margin: 0;
   }
-  body.ui-hidden #btnUiRestore { display: block; }
+  /* 復帰は常時表示の☰メニューが担うため、旧復帰ボタンは出さない */
   #gameRoot:fullscreen { background: #0d1017; width: 100%; height: 100%; }
   #gameRoot:-webkit-full-screen { background: #0d1017; width: 100%; height: 100%; }
   @media (orientation: portrait) {
@@ -201,18 +201,41 @@
      （visualViewport）いっぱいを使えるようにする。JSがgameRootと
      canvasの実寸を可視領域基準で設定する。 */
   #gameRoot { position: relative; }
+  /* ☰メニューは常時表示（fit-mode・UI非表示・全画面・回転表示でも消さない）。
+     置き場所はステージ左下の隅（左クラスタの下段ボタンの左隣の空きで、
+     ボタンクラスタ・相手盤面・勝率バーと重ならない）。以前は左端寄りの
+     上側で、回転表示では物理画面の上端（ステータスバー／Dynamic
+     Islandの下）に来て見えなくなっていた。
+     safe-areaは物理方向の値なので、回転後の辺に対応付けて振り替える:
+     左倒しではステージ左辺=物理上辺（ステータスバー）、
+     ステージ下辺=物理左辺。右倒しではステージ左辺=物理下辺
+     （ホームインジケータ）、ステージ下辺=物理右辺。 */
+  #stageWrap {
+    --menu-left: calc(env(safe-area-inset-left, 0px) + 8px);
+    --menu-bottom: calc(max(env(safe-area-inset-bottom, 0px),
+      var(--bottom-padding, 0px)) + 8px);
+  }
+  @media (orientation: portrait) {
+    html[data-rot="left"] #stageWrap {
+      --menu-left: calc(env(safe-area-inset-top, 0px) + 8px);
+      --menu-bottom: calc(env(safe-area-inset-left, 0px) + 8px);
+    }
+    html[data-rot="right"] #stageWrap {
+      --menu-left: calc(max(env(safe-area-inset-bottom, 0px),
+        var(--bottom-padding, 0px)) + 8px);
+      --menu-bottom: calc(env(safe-area-inset-right, 0px) + 8px);
+    }
+  }
   #btnMenu {
-    display: none; position: absolute; z-index: 40;
-    /* 盤面・HOLD・NEXTと重ならない左側の空き（再戦ボタンの下）に置く */
-    top: 96px; left: 8px;
-    min-height: 30px; padding: 2px 11px; font-size: 14px;
-    background: rgba(27,33,48,0.62); color: #e8ecf4;
-    border: 1px solid rgba(147,160,186,0.55); border-radius: 999px;
-    cursor: pointer; white-space: nowrap;
+    display: block; position: absolute; z-index: 40;
+    left: var(--menu-left, 8px); bottom: var(--menu-bottom, 8px);
+    min-width: 46px; min-height: 38px; padding: 4px 12px; font-size: 17px;
+    background: rgba(27,33,48,0.78); color: #e8ecf4;
+    border: 1px solid rgba(190,202,228,0.75); border-radius: 999px;
+    cursor: pointer; white-space: nowrap; touch-action: manipulation;
+    box-shadow: 0 3px 14px rgba(0,0,0,0.5);
   }
   body.fit-mode { overflow: hidden; height: 100dvh; overscroll-behavior: none; }
-  body.fit-mode #btnMenu { display: block; }
-  body.fit-mode.ui-hidden #btnMenu { display: none; }
   body.fit-mode #gameRoot {
     display: flex; flex-direction: column; background: #0d1017;
     /* ボタンは可視領域に対する固定割合で置くため、safe-area分の
@@ -223,7 +246,7 @@
     position: absolute; top: 0; left: 0; right: 0; z-index: 35;
     flex: none; width: auto; max-width: none; margin: 0;
     flex-wrap: wrap; overflow-y: auto; overflow-x: hidden;
-    max-height: 78%; padding: 42px 10px 10px 56px; gap: 6px 8px;
+    max-height: 78%; padding: 10px; gap: 6px 8px;
     font-size: 13px; background: rgba(13,16,23,0.96);
     border-bottom: 1px solid #39445e;
   }
@@ -233,7 +256,7 @@
     white-space: nowrap; padding: 4px 10px; min-height: 34px;
   }
   body.fit-mode #status, body.fit-mode #fsHint { display: block; }
-  body.fit-mode.toolbar-collapsed #toolbar { display: none; }
+  body.toolbar-collapsed #toolbar { display: none; }
   body.fit-mode #portraitHint { display: none; }
   body.fit-mode #stageWrap {
     flex: 1 1 auto; min-height: 0; width: 100%; margin: 0;
@@ -306,6 +329,37 @@
       <option value="default" selected>Techmino実機配置</option>
       <option value="mirrored">左右反転</option>
     </select></span>
+  <span class="grp"><label for="hcCut">ハンデ 自分への攻撃</label>
+    <select id="hcCut" title="AIから受ける攻撃のカット率（変更すると同じseedで再戦）">
+      <option value="0" selected>カットなし</option>
+      <option value="25">25%カット</option>
+      <option value="50">50%カット</option>
+      <option value="75">75%カット</option>
+      <option value="100">100%カット</option>
+    </select></span>
+  <span class="grp"><label for="hcSpeed">AIの速度</label>
+    <select id="hcSpeed" title="AIの手間隔（目標pps）の倍率（変更すると同じseedで再戦）">
+      <option value="100" selected>100%</option>
+      <option value="80">80%</option>
+      <option value="60">60%</option>
+      <option value="40">40%</option>
+    </select></span>
+  <span class="grp"><label for="hcGarbage">AI初期おじゃま</label>
+    <select id="hcGarbage" title="対戦開始時にAI盤面の下に積むおじゃま（変更すると同じseedで再戦）">
+      <option value="0" selected>なし</option>
+      <option value="2">2段</option>
+      <option value="4">4段</option>
+      <option value="6">6段</option>
+      <option value="8">8段</option>
+      <option value="10">10段</option>
+    </select></span>
+  <span class="grp"><label for="hcAtk">自分の攻撃</label>
+    <select id="hcAtk" title="ライン消去のたびに自分の火力へ加算（変更すると同じseedで再戦）">
+      <option value="0" selected>＋0</option>
+      <option value="1">＋1</option>
+      <option value="2">＋2</option>
+      <option value="3">＋3</option>
+    </select></span>
   <span class="grp editBtnGrp"><button id="btnEdit" type="button">✎ ボタン編集</button></span>
   <span class="grp editGrp" id="editGrp" hidden>
     <button id="btnSizeDown" type="button" title="選択中のボタンを小さく">大きさ −</button>
@@ -324,14 +378,15 @@
     共有メニューから「ホーム画面に追加」するとブラウザのバーなしで開けます。</span>
   <span id="status"></span>
 </div>
-<button id="btnMenu" type="button" title="メニュー（ツールバーの表示切替）" aria-label="メニュー">☰</button>
 <div id="portraitHint">📱 「横画面」ボタンを押すと、端末を横に倒して遊べる回転表示になります</div>
 <div id="stageWrap"><canvas id="stage" width="1560" height="720"></canvas>
 <div id="overOverlay" hidden>
   <button id="btnOverRestart" type="button">↺ 再戦（同じseed）</button>
   <button id="btnOverNewSeed" type="button">新しいseedで再戦</button>
-</div></div>
+</div>
+<button id="btnMenu" type="button" title="メニュー（ツールバーの表示切替）" aria-label="メニュー">☰</button>
 <button id="btnUiRestore" type="button" title="ツールバーと設定を表示">✕ UI表示</button>
+</div>
 </div>
 
 <div class="panel">
@@ -398,7 +453,7 @@
     <p class="dim">「横画面」ボタンは縦向き表示のときに画面を90度回転させます（左倒し→右倒し→回転なしの順に切替）。
     端末自体が横向きになれば自動で通常表示に戻ります。この設定パネルは回転なし／横向きのときに表示されます。
     「全画面」ボタン（対応ブラウザのみ表示）や「UIを隠す」ボタンで、ツールバーと設定を畳んで盤面だけを画面いっぱいに表示できます
-    （右上の「✕ UI表示」で戻ります。iPhone Safariなど全画面非対応の場合は「UIを隠す」で最大化し、
+    （画面隅の「☰」で戻ります。iPhone Safariなど全画面非対応の場合は「UIを隠す」で最大化し、
     共有メニューからホーム画面に追加するとブラウザのバーなしで開けます）。
     「ボタン編集」を押すと各仮想ボタンをドラッグで移動でき、タップで選んで大きさも変えられます
     （配置はこの端末に保存され、Techmino実機配置／左右反転それぞれ別々に保持。リセットでその配置だけ初期位置に戻ります。
@@ -414,7 +469,9 @@
     ボタン編集で動かした位置・大きさも
     割合として保存され、以後も同じ割合に固定されます。リセットで初期割合に戻ります。
     縦持ち回転表示や高さの低い横画面ではツールバーは
-    初期状態で折りたたまれ、左側の「☰」ボタンで開けます）。
+    初期状態で折りたたまれ、画面隅の「☰」ボタンで開けます。☰はUI非表示・全画面・回転表示でも常に出ます）。
+    対戦開始・再戦・ルール／ハンデ切替時は、盤面とNEXT/HOLDが見えた状態で3→2→1のカウントダウンが大きく出てから始まります（カウント中は両者操作できません）。
+    ハンデはメニューの「自分への攻撃カット」「AIの速度」「AI初期おじゃま」「自分の攻撃＋」で段階選択でき、この端末に保存されます（初期値はハンデなし。変更すると同じseedで再戦が始まります）。効いている間は画面上部に小さく表示されます。
     キーボードはTechmino標準: <kbd>←</kbd><kbd>→</kbd>移動 <kbd>X</kbd>右回転 <kbd>Z</kbd>左回転 <kbd>C</kbd>180度回転（ぷよテト2準拠では無効）
     <kbd>↑</kbd>ハードドロップ <kbd>↓</kbd>ソフトドロップ <kbd>Space</kbd>ホールド
     <kbd>A</kbd>func1=ポーズ <kbd>S</kbd>func2=再戦 <kbd>R</kbd>再戦。
@@ -913,6 +970,47 @@ try {
 } catch(e){}
 function saveRule(){
   try { localStorage.setItem('tetorisubot-rule-v1', currentRule); } catch(e){}
+}
+/* ハンデ（初期値はなし）: cut=自分が受ける攻撃のカット率%、
+   speed=AIの目標pps倍率%、garbage=AI初期おじゃま段数、
+   atk=自分のライン消去ごとの火力加算。選択は端末に保存し、
+   対戦開始時にmatchへスナップショットする。 */
+var HANDICAP_DEFAULTS = { cut:0, speed:100, garbage:0, atk:0 };
+var HANDICAP_CHOICES = {
+  cut:[0,25,50,75,100], speed:[100,80,60,40],
+  garbage:[0,2,4,6,8,10], atk:[0,1,2,3]
+};
+function sanitizeHandicap(src){
+  var out = {}, k;
+  for (k in HANDICAP_DEFAULTS){
+    var v = src ? parseInt(src[k], 10) : NaN;
+    out[k] = HANDICAP_CHOICES[k].indexOf(v) >= 0 ? v : HANDICAP_DEFAULTS[k];
+  }
+  return out;
+}
+var HANDICAP = sanitizeHandicap(null);
+try {
+  var savedHandicap = localStorage.getItem('tetorisubot-handicap-v1');
+  if (savedHandicap) HANDICAP = sanitizeHandicap(JSON.parse(savedHandicap));
+} catch(e){}
+function saveHandicap(){
+  try {
+    localStorage.setItem('tetorisubot-handicap-v1', JSON.stringify(HANDICAP));
+  } catch(e){}
+}
+function handicapActive(hc){
+  hc = hc || HANDICAP;
+  return hc.cut > 0 || hc.speed !== 100 || hc.garbage > 0 || hc.atk > 0;
+}
+function handicapLabel(hc){
+  hc = hc || HANDICAP;
+  if (!handicapActive(hc)) return '';
+  var parts = [];
+  if (hc.cut > 0) parts.push('攻撃カット' + hc.cut + '%');
+  if (hc.speed !== 100) parts.push('AI速度' + hc.speed + '%');
+  if (hc.garbage > 0) parts.push('AI初期おじゃま' + hc.garbage + '段');
+  if (hc.atk > 0) parts.push('自分の攻撃+' + hc.atk);
+  return 'ハンデ ' + parts.join('・');
 }
 function nextCount(rule){
   if (rule === 'ppt2') return 5; /* ぷよテト2準拠はNEXT5固定 */
@@ -1618,7 +1716,8 @@ function buildHoikoRequest(match, p){
     token: ++hoikoToken, gen: hoikoGen,
     cfg: { key:cfg.key, beam:cfg.beam, maxBeam:cfg.maxBeam, depth:cfg.depth,
            budget:cfg.budget,
-           frames: Math.max(6, Math.round(60 / AI_LEVELS[level].pps)) },
+           frames: Math.max(6, Math.round(60 / (AI_LEVELS[level].pps *
+            ((match.handicap ? match.handicap.speed : 100) / 100)))) },
     board: hoikoBoardRows(p.board),
     current: MINO_CODE[p.cur.type],
     next: p.queue.slice(0, 27).map(function(t){ return MINO_CODE[t]; }),
@@ -5770,6 +5869,9 @@ function lockPiece(match, p, autoLock){
   p.lines += cc;
   if (pcj.pc) p.pcCount++;
   p.b2b = res.b2b;
+  /* ハンデ: 自分のライン消去ごとに火力へ加算（相殺にも使える） */
+  if (!p.isAI && cc > 0 && match.handicap && match.handicap.atk > 0)
+    res.atk += match.handicap.atk;
   p.lastAtk = res.atk;
   p.atkTotal += res.atk;
   // 表示
@@ -5795,6 +5897,9 @@ function lockPiece(match, p, autoLock){
   }
   p.offTotal += cancelled;
   var sent = Math.max(0, res.atk - Math.max(0, cancelled - res.exblock));
+  /* ハンデ: AIから自分への送信だけカット率ぶん減らす（切り捨て） */
+  if (p.isAI && sent > 0 && match.handicap && match.handicap.cut > 0)
+    sent = Math.floor(sent * (100 - match.handicap.cut) / 100);
   if (sent > 0){
     opp.pending.push({ lines:sent, hole:Math.floor(match.holeRng()*W) });
     p.sentTotal += sent;
@@ -5837,7 +5942,8 @@ function lockPiece(match, p, autoLock){
          操作に目標より長くかかった手（スピンのソフトドロップ等）は
          最小AREだけ待って次へ進む（実効ppsはその分下がる）。 */
       var lvl = AI_LEVELS[match.aiLevel] || AI_LEVELS[3];
-      var cycle = Math.round(60 / lvl.pps);
+      var speedFrac = (match.handicap ? match.handicap.speed : 100) / 100;
+      var cycle = Math.round(60 / (lvl.pps * speedFrac));
       var elapsed = match.frame - (p.aiCycleStartFrame || 0);
       p.areTimer = Math.max(are, cycle - elapsed); /* ARE未満にはならない */
     }
@@ -5889,9 +5995,20 @@ function makeMatch(seed, aiLevel, rule){
   var match = {
     seed:seed, aiLevel:aiLevel, rule:rule || currentRule,
     frame:0, over:false, winner:null,
-    paused:false, holeRng:mulberry32(seed ^ 0x9E3779B9),
+    paused:false, countdown:0, /* restart()が3秒分セットする */
+    handicap:sanitizeHandicap(HANDICAP),
+    holeRng:mulberry32(seed ^ 0x9E3779B9),
     players:[makePlayer(false, seed), makePlayer(true, seed)]
   };
+  /* ハンデ: AI初期おじゃま（穴位置は段ごとにランダム） */
+  if (match.handicap.garbage > 0){
+    var aiBoard = match.players[1].board;
+    for (var gi = 0; gi < match.handicap.garbage; gi++){
+      var hole = Math.floor(match.holeRng() * W), grow = [];
+      for (var gx = 0; gx < W; gx++) grow.push(gx === hole ? 0 : 'G');
+      aiBoard[H - 1 - gi] = grow;
+    }
+  }
   match.players.forEach(function(p){ refillQueue(p); });
   if (typeof SETTINGS !== 'undefined' && SETTINGS){
     match.players[0].holdLeft = SETTINGS.holdCount;
@@ -6077,6 +6194,17 @@ function isHeld(act){ return (input.held[act]||0) > 0; }
 function pressAction(match, act){
   input.held[act] = (input.held[act]||0) + 1;
   if (input.held[act] > 1) return; // 既に押されている
+  if (match.countdown > 0){
+    /* カウントダウン中は操作不可。左右の押しっぱなしだけ記録し、
+       開始後にDASとして効くようにする（回転・ホールド・ハードは
+       バッファせず捨てる）。 */
+    if (act==='left' || act==='right'){
+      input.dirStack = input.dirStack.filter(function(a){ return a!==act; });
+      input.dirStack.push(act);
+      input.dasCharge = 0;
+    }
+    return;
+  }
   var p = match.players[0];
   if (act==='left' || act==='right'){
     input.dirStack = input.dirStack.filter(function(a){ return a!==act; });
@@ -6687,6 +6815,7 @@ function updateAI(match){
 }
 function updateMatch(match){
   if (match.paused || match.over) return;
+  if (match.countdown > 0){ match.countdown--; return; }
   match.frame++;
   match.players.forEach(function(p){
     /* 描画補間用に更新前の操作ミノ位置を控える（物理は変えない） */
@@ -7441,6 +7570,19 @@ function render(ctx){
     ctx.fillText('seed ' + match.seed + '（同じミノ順）',
                  STAGE_W - Math.max(16, 0.07*STAGE_W), 22);
   }
+  /* ハンデが効いている間だけ、seedの下に小さく表示する */
+  var hcLabel = handicapLabel(match.handicap);
+  if (hcLabel){
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = '#ffd479';
+    if (OPP && OPP.mirrored){
+      ctx.textAlign = 'left';
+      ctx.fillText(hcLabel, Math.max(16, 0.07*STAGE_W), 46);
+    } else {
+      ctx.textAlign = 'right';
+      ctx.fillText(hcLabel, STAGE_W - Math.max(16, 0.07*STAGE_W), 46);
+    }
+  }
   drawPlayer(ctx, match.players[0], 0);
   drawPlayer(ctx, match.players[1], 1);
   updateWinDisp();
@@ -7465,6 +7607,23 @@ function render(ctx){
     return;
   }
   drawVK(ctx);
+  if (match.countdown > 0 && !match.paused && !match.over){
+    /* 開始カウントダウン: 盤面・NEXT/HOLDは見えたまま、数字だけ大きく */
+    var cdNum = Math.ceil(match.countdown / 60);
+    var cdFrac = (match.countdown % 60) / 60; /* 1→0で少し縮む */
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold ' + Math.round(150 + 50 * cdFrac) + 'px sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 18;
+    ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(13,16,23,0.9)';
+    ctx.strokeText(String(cdNum), STAGE_W/2, STAGE_H/2 - 30);
+    ctx.fillStyle = '#ffd479';
+    ctx.fillText(String(cdNum), STAGE_W/2, STAGE_H/2 - 30);
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillStyle = '#e8ecf4';
+    ctx.fillText('READY', STAGE_W/2, STAGE_H/2 + 78);
+    ctx.restore();
+  }
   if (match.paused || match.over){
     ctx.fillStyle = 'rgba(5,8,14,0.62)';
     ctx.fillRect(0,0,STAGE_W,STAGE_H);
@@ -7528,6 +7687,9 @@ function restart(seed){
     ensureCCWorker(); /* セッション初期化は初手の探索要求時に行う */
   }
   startMatch(match);
+  /* 開始・再戦・ルール／ハンデ切替のたびに3→2→1カウントダウン。
+     盤面とNEXT/HOLDは表示したまま、両者とも操作できない。 */
+  match.countdown = 180;
   setStatus(currentRule === 'ppt2' && hoikoState === 'failed'
     ? 'Hoiko移植AIの初期化に失敗したため、自作AIで対戦します'
     : currentRule !== 'ppt2' && ccState === 'failed'
@@ -7572,9 +7734,12 @@ function initDOM(){
   var toolbarOpen = null; /* null=自動（fit-modeでは閉じる） */
   var fitMode = false;
   function refreshToolbar(){
-    var collapsed = fitMode && toolbarOpen !== true;
+    var collapsed = toolbarOpen === false ||
+      (fitMode && toolbarOpen !== true);
     document.body.classList.toggle('toolbar-collapsed', collapsed);
-    menuBtn.textContent = collapsed ? '☰' : '✕';
+    menuBtn.textContent = collapsed ||
+      document.body.classList.contains('ui-hidden') ? '☰' : '✕';
+    menuBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   }
   function applyViewport(){
     var vv = window.visualViewport;
@@ -7649,7 +7814,18 @@ function initDOM(){
     window.visualViewport.addEventListener('scroll', queueViewport);
   }
   menuBtn.addEventListener('click', function(){
-    var collapsed = fitMode && toolbarOpen !== true;
+    menuBtn.blur(); /* Space（ホールド）で再クリックされないよう外す */
+    if (document.body.classList.contains('ui-hidden')){
+      /* UI非表示・全画面でも☰は消えない。押したらUIを戻して開く */
+      uiHiddenByFs = false;
+      setUiHidden(false);
+      exitFullscreen();
+      toolbarOpen = true;
+      refreshToolbar();
+      return;
+    }
+    var collapsed = toolbarOpen === false ||
+      (fitMode && toolbarOpen !== true);
     toolbarOpen = collapsed;
     refreshToolbar();
   });
@@ -7715,6 +7891,23 @@ function initDOM(){
     restart(match.seed); /* 同じseedで新ルールの対戦を開始 */
     setStatus(currentRule === 'ppt2'
       ? 'ぷよぷよテトリス2準拠で再戦' : 'Techmino準拠で再戦');
+  });
+  /* ハンデ: 段階選択を保存し、変更したら同じseedで再戦
+     （初期おじゃまも含め、表示と実際の効きを一致させる） */
+  [['hcCut','cut'],['hcSpeed','speed'],['hcGarbage','garbage'],
+   ['hcAtk','atk']].forEach(function(pair){
+    var el = document.getElementById(pair[0]);
+    if (!el) return;
+    el.value = String(HANDICAP[pair[1]]);
+    el.addEventListener('change', function(ev){
+      HANDICAP[pair[1]] = parseInt(ev.target.value, 10);
+      HANDICAP = sanitizeHandicap(HANDICAP);
+      ev.target.value = String(HANDICAP[pair[1]]);
+      saveHandicap();
+      restart(match.seed);
+      setStatus(handicapActive(HANDICAP)
+        ? handicapLabel(HANDICAP) + 'で再戦' : 'ハンデなしで再戦');
+    });
   });
   var presetEl = document.getElementById('vkPreset');
   presetEl.value = vkPreset;
@@ -7842,6 +8035,7 @@ function initDOM(){
   var uiHiddenByFs = false;
   function setUiHidden(on){
     document.body.classList.toggle('ui-hidden', on);
+    refreshToolbar();
     queueViewport();
   }
   function exitFullscreen(){
@@ -8071,7 +8265,7 @@ function initDOM(){
     }
     if (acc >= STEP) acc = 0;
     syncOverOverlay(now);
-    renderAlpha = (match.paused || match.over)
+    renderAlpha = (match.paused || match.over || match.countdown > 0)
       ? 1 : Math.max(0, Math.min(1, acc / STEP));
     ctx.setTransform(renderScale,0,0,renderScale,0,0);
     render(ctx);
@@ -8125,7 +8319,10 @@ if (typeof module !== 'undefined' && module.exports){
       CELL:CELL, BOARD_X:BOARD_X.slice(), BOARD_Y:BOARD_Y,
       BOARD_W:BOARD_W, BOARD_H:BOARD_H, LAYOUT:LAYOUT,
       OWN:OWN, OPP:OPP }; },
-    getCCState:function(){ return ccState; } };
+    getCCState:function(){ return ccState; },
+    sanitizeHandicap:sanitizeHandicap, handicapLabel:handicapLabel,
+    getHandicap:function(){ return HANDICAP; },
+    setHandicap:function(hc){ HANDICAP = sanitizeHandicap(hc); } };
 }
 </script>
 </body>
