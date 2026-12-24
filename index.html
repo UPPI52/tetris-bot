@@ -495,7 +495,9 @@
     対戦（自分+AIの両者）に適用します。変更すると同じseedで再戦が始まります
     （bg/bgmだけ即時反映）。設定はこの端末に保存され、
     「カスタム初期値に戻す」で現行の対戦初期値に戻ります。
-    drop/lock/wait/easyFresh/freshLimit/holdCount/nextCount は上の操作設定と共通です。</p>
+    drop/lock/wait/easyFresh/freshLimit/holdCount/nextCount は上の操作設定と共通です。
+    おじゃまの「穴が変わる確率」「発生までの猶予」「一度にせり上がる上限」は
+    対戦用に追加した項目で、自分とAIの両者に適用されます。</p>
     <p class="dim" id="customFallbackNote"></p>
     <div class="setGrid">
 <label>盤面幅（fieldW） <select data-custom="fieldW"><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option></select> <span class="unit">列（初期10）</span></label>
@@ -527,6 +529,9 @@
 <label><input type="checkbox" data-custom="b2bKill"> b2bKill（B2B途切れで負け、初期OFF）</label>
 <label>おじゃま速度（garbageSpeed） <select data-custom="garbageSpeed"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="15">15</option></select> <span class="unit">初期1</span></label>
 <label>せり上がり速度（pushSpeed） <select data-custom="pushSpeed"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="15">15</option></select> <span class="unit">初期3</span></label>
+<label>穴が変わる確率（garbageHoleChange） <select data-custom="garbageHoleChange"><option value="-1">現行</option><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="30">30%</option><option value="35">35%</option><option value="40">40%</option><option value="45">45%</option><option value="50">50%</option><option value="55">55%</option><option value="60">60%</option><option value="65">65%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select> <span class="unit">1段ごとに穴位置が変わる確率。初期は現行（1回の攻撃内は同じ列、攻撃が分かれれば穴も分かれる）。0%でせり上がる全段が同じ列、100%で毎段穴が変わる</span></label>
+<label>おじゃま発生までの猶予（garbageDelay） <select data-custom="garbageDelay"><option value="0">0</option><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option><option value="120">120</option><option value="180">180</option><option value="240">240</option><option value="300">300</option><option value="600">600</option></select> <span class="unit">フレーム（初期0。攻撃で送られたおじゃまがせり上がり可能になるまでの追加の猶予で、garbageSpeed/pushSpeedの遅延に加算。60f=1秒）</span></label>
+<label>一度にせり上がる上限（garbageRiseLimit） <select data-custom="garbageRiseLimit"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="12">12</option><option value="15">15</option><option value="20">20</option><option value="Infinity">∞</option></select> <span class="unit">段/回（初期∞＝上限なし。超えた分は残り、次に消去なしでロックしたときに上がる）</span></label>
 <label>イベント（eventSet） <select data-custom="eventSet"><option value="X">X</option><option value="attacker_h">attacker_h</option><option value="attacker_u">attacker_u</option><option value="backfire_120">backfire_120</option><option value="backfire_60">backfire_60</option><option value="backfire_30">backfire_30</option><option value="backfire_0">backfire_0</option><option value="checkAttack_100">checkAttack_100</option><option value="checkLine_10">checkLine_10</option><option value="checkLine_20">checkLine_20</option><option value="checkLine_40">checkLine_40</option><option value="checkLine_100">checkLine_100</option><option value="checkLine_200">checkLine_200</option><option value="checkLine_400">checkLine_400</option><option value="checkLine_1000">checkLine_1000</option><option value="classic_e">classic_e</option><option value="classic_h">classic_h</option><option value="classic_l">classic_l</option><option value="classic_u">classic_u</option><option value="defender_n">defender_n</option><option value="defender_l">defender_l</option><option value="dig_10l">dig_10l</option><option value="dig_40l">dig_40l</option><option value="dig_100l">dig_100l</option><option value="dig_400l">dig_400l</option><option value="dig_h">dig_h</option><option value="dig_u">dig_u</option><option value="marathon_n">marathon_n</option><option value="marathon_h">marathon_h</option><option value="master_n">master_n</option><option value="master_h">master_h</option><option value="master_final">master_final</option><option value="master_m">master_m</option><option value="master_ex">master_ex</option><option value="master_ph">master_ph</option><option value="pctrain_n">pctrain_n</option><option value="pctrain_l">pctrain_l</option><option value="pc_inf">pc_inf</option><option value="survivor_e">survivor_e</option><option value="survivor_n">survivor_n</option><option value="survivor_h">survivor_h</option><option value="survivor_l">survivor_l</option><option value="survivor_u">survivor_u</option><option value="tsd_e">tsd_e</option><option value="tsd_h">tsd_h</option><option value="tsd_u">tsd_u</option><option value="ultra">ultra</option></select> <span class="unit">初期X（なし）</span></label>
 <label>ミッション（mission） <select data-custom="mission"><option value="none">none</option><option value="line10">10ライン消去</option><option value="line40">40ライン</option><option value="attack30">攻撃30</option><option value="attack100">攻撃100</option><option value="dig10">掘り10段</option><option value="tsd5">TSD5回</option><option value="pc1">パフェ1回</option></select> <span class="unit">初期なし（先に達成した側の勝ち）</span></label>
 <label><input type="checkbox" data-custom="missionKill"> missionKill（初期OFF）</label>
@@ -550,7 +555,8 @@
     <summary>採用ルール（<span id="ruleName">Techmino準拠</span>）</summary>
     <div id="rulesTechmino">
     <p>10×20盤面、7-bag、ホールド1回、NEXT6表示、ゴースト、TRSキック＋180度回転キック。
-    自分とAIは<b>同じseed＝同じミノ順</b>で開始します。おじゃまは相殺あり、1回の攻撃で送る行は穴位置を共有します。
+    自分とAIは<b>同じseed＝同じミノ順</b>で開始します。おじゃまは相殺あり、初期設定では1回の攻撃で送る行は穴位置を共有します
+    （カスタムの「穴が変わる確率」で0〜100%に変更可。0%ではせり上がる全段が同じ列になります）。
     消去なしでロックしたときに溜まったおじゃまがせり上がります。火力・スピン判定はTechmino本家
     （<i>parts/player/player.lua</i> の <i>Player:drop</i>）準拠です。</p>
     <p><b>AIはCold Clearです。</b>180度回転フォーク込みのCold Clear本体を
@@ -593,7 +599,8 @@
     </div>
     <div id="rulesPPT" hidden>
     <p>10×20盤面、7-bag、ホールド1回、NEXT5表示、ゴースト、SRSキック（<b>180度回転なし</b>。180ボタンは表示されません）。
-    自分とAIは<b>同じseed＝同じミノ順</b>で開始します。おじゃまは相殺あり、1回の攻撃で送る行は穴位置を共有します。
+    自分とAIは<b>同じseed＝同じミノ順</b>で開始します。おじゃまは相殺あり、初期設定では1回の攻撃で送る行は穴位置を共有します
+    （カスタムの「穴が変わる確率」で0〜100%に変更可。0%ではせり上がる全段が同じ列になります）。
     消去なしでロックしたときに溜まったおじゃまがせり上がります。火力・Tスピン判定は
     ぷよぷよテトリス2（対テトリス／TvT）・ガイドライン準拠です。
     ハンドリング初期値はガイドライン標準のDAS10フレーム・ARR2フレーム・ARE6フレーム
@@ -1317,7 +1324,14 @@ function fullMask(){ return (1 << W) - 1; }
    移植したもの。デフォルトは現行の対戦初期値（gameEnv0.lua準拠＋ARE）。
    drop/lock/wait/easyFresh/freshLimit/holdCount/nextCount は操作設定
    （SETTINGS）と共通で、変更すると両パネルに反映される。
-   変更すると同じseedで再戦が始まる（bg/bgmだけは即時反映）。 */
+   変更すると同じseedで再戦が始まる（bg/bgmだけは即時反映）。
+   garbageHoleChange/garbageDelay/garbageRiseLimit は対戦用に追加した
+   おじゃま設定（両者に適用）。garbageHoleChange=-1 は「現行」=
+   1回の攻撃内は穴を共有し、攻撃が分かれれば穴も分かれる従来挙動で、
+   0〜100（%）では1段ごとにその確率で穴位置が変わる
+   （0%でせり上がる全段が同じ列、100%で毎段穴が変わる）。
+   garbageDelay は発生までの追加猶予フレーム（初期0）、
+   garbageRiseLimit は1回にせり上がる上限段数（初期∞＝上限なし）。 */
 var CUSTOM_DEFAULTS = {
   fieldW:10, fieldH:20, visible:'show',
   drop:60, lock:60, wait:4, fall:0, hang:5, hurry:Infinity,
@@ -1327,6 +1341,7 @@ var CUSTOM_DEFAULTS = {
   bufferLimit:Infinity, heightLimit:Infinity, lockout:false,
   life:0, fineKill:false, finesseError:false, b2bKill:false,
   garbageSpeed:1, pushSpeed:3,
+  garbageHoleChange:-1, garbageDelay:0, garbageRiseLimit:Infinity,
   eventSet:'X', mission:'none', missionKill:false,
   bg:'none', bgm:'none'
 };
@@ -1350,6 +1365,9 @@ var CUSTOM_CHOICES = {
   life:[0,1,2,3,5,10,15,26,42,87,500],
   garbageSpeed:[1,2,3,5,15],
   pushSpeed:[1,2,3,5,15],
+  garbageHoleChange:[-1,0,5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100],
+  garbageDelay:[0,10,20,30,45,60,90,120,180,240,300,600],
+  garbageRiseLimit:[1,2,3,4,5,6,7,8,9,10,12,15,20,Infinity],
   eventSet:['X','attacker_h','attacker_u','backfire_120','backfire_60',
     'backfire_30','backfire_0','checkAttack_100','checkLine_10','checkLine_20',
     'checkLine_40','checkLine_100','checkLine_200','checkLine_400',
@@ -6168,7 +6186,7 @@ function makePlayer(isAI, seed){
   return {
     isAI:isAI, board:emptyBoard(), rng:mulberry32(seed),
     queue:[], hold:null, canHold:true, holdLeft:1, cur:null,
-    pending:[], b2b:0, combo:0, pcCount:0,
+    pending:[], garbageHoleCarry:null, b2b:0, combo:0, pcCount:0,
     sentTotal:0, atkTotal:0, offTotal:0, pieces:0, lines:0, dead:false,
     areTimer:0, gravTimer:0, lockTimer:0,
     freshLeft:Infinity, maxYReached:-999,
@@ -6701,6 +6719,7 @@ function lockPiece(match, p, autoLock){
     p.pending[0].lines -= take; cancelBudget -= take; cancelled += take;
     if (p.pending[0].lines <= 1e-9) p.pending.shift();
   }
+  if (!p.pending.length) p.garbageHoleCarry = null;
   p.offTotal += cancelled;
   var sent = Math.max(0, res.atk - Math.max(0, cancelled - res.exblock));
   /* ハンデ: AIから自分への送信だけカット率ぶん減らす（切り捨て） */
@@ -6713,9 +6732,11 @@ function lockPiece(match, p, autoLock){
       cust.bufferLimit - pendingTotal(opp)));
   }
   /* garbageSpeed/pushSpeed: せり上がりまでの遅延フレーム。
-     初期値(1/3)で0になるよう換算する。 */
+     初期値(1/3)で0になるよう換算する。
+     garbageDelay（発生までの猶予）はその上に加算する（初期0）。 */
   var garbDelay = Math.max(0,
-    Math.ceil(30 / cust.garbageSpeed) + Math.ceil(30 / cust.pushSpeed) - 40);
+    Math.ceil(30 / cust.garbageSpeed) + Math.ceil(30 / cust.pushSpeed) - 40) +
+    (typeof cust.garbageDelay === 'number' ? cust.garbageDelay : 0);
   if (sent > 0){
     opp.pending.push({ lines:sent, hole:Math.floor(match.holeRng()*W),
                        readyFrame:match.frame + garbDelay });
@@ -6725,7 +6746,9 @@ function lockPiece(match, p, autoLock){
   if (cust.eventSet.indexOf('backfire_') === 0 && res.atk > 0){
     var bfDelay = parseInt(cust.eventSet.slice(9),10) || 0;
     p.pending.push({ lines:res.atk, hole:Math.floor(match.holeRng()*W),
-                     readyFrame:match.frame + bfDelay });
+                     readyFrame:match.frame + bfDelay +
+                       (typeof cust.garbageDelay === 'number'
+                         ? cust.garbageDelay : 0) });
   }
   /* Hoiko入力用: nativeCombo（途切れた直後は負値）・nativeBtb・直前ロック */
   p.hoikoCombo = cc > 0
@@ -6804,26 +6827,71 @@ function lockPiece(match, p, autoLock){
     else checkCustomGoal(match, p);
   }
 }
+/* おじゃま穴チェーン: rate(%)の確率で次の段の穴位置が変わる
+   （変わるときは前の段と違う列から一様に選ぶ）。
+   rate=0で全段同じ列、rate=100で毎段穴が変わる。 */
+function nextGarbageHole(match, prevHole, rate){
+  if (rate <= 0 || W <= 1) return prevHole;
+  if (match.holeRng() * 100 >= rate) return prevHole;
+  var hole = Math.floor(match.holeRng() * (W - 1));
+  if (hole >= prevHole) hole++;
+  return hole;
+}
+function garbageHoleChain(match, firstHole, rows, rate){
+  var holes = [];
+  for (var i=0;i<rows;i++)
+    holes.push(i === 0 ? firstHole
+                       : nextGarbageHole(match, holes[i-1], rate));
+  return holes;
+}
 function insertGarbage(match, p){
-  var batches = [];
-  p.pending = p.pending.filter(function(b){
-    if (b.readyFrame && match.frame < b.readyFrame) return true;
+  var cust = match.custom || CUSTOM;
+  var rate = typeof cust.garbageHoleChange === 'number'
+    ? cust.garbageHoleChange : -1;
+  var cap = typeof cust.garbageRiseLimit === 'number'
+    ? cust.garbageRiseLimit : Infinity;
+  var batches = [], total = 0, truncated = false, kept = [];
+  p.pending.forEach(function(b){
+    var ready = !(b.readyFrame && match.frame < b.readyFrame);
     var rows = Math.floor(b.lines);
-    if (rows > 0) batches.push({ rows:rows, hole:b.hole });
-    b.lines -= rows;
-    return b.lines > 1e-9;
+    if (!ready || rows <= 0){ kept.push(b); return; }
+    if (total >= cap){ truncated = true; kept.push(b); return; }
+    var take = Math.min(rows, cap - total);
+    if (take < rows) truncated = true;
+    batches.push({ rows:take, hole:b.hole });
+    total += take;
+    b.lines -= take;
+    if (b.lines > 1e-9) kept.push(b);
   });
-  var total = batches.reduce(function(s,b){ return s+b.rows; }, 0);
+  p.pending = kept;
   if (!total) return 0;
+  /* 穴位置を段ごとに決める。rate<0（現行）は攻撃バッチごとに穴を共有。
+     rate>=0はせり上がる全段を通してチェーンし、上限で分割された残りは
+     次のせり上がりへチェーンを引き継ぐ（garbageHoleCarry）。 */
+  var holes = [];
+  if (rate < 0){
+    batches.forEach(function(b){
+      for (var i=0;i<b.rows;i++) holes.push(b.hole);
+    });
+    p.garbageHoleCarry = null;
+  } else {
+    var startHole = typeof p.garbageHoleCarry === 'number'
+      ? p.garbageHoleCarry
+      : (typeof batches[0].hole === 'number'
+          ? batches[0].hole : Math.floor(match.holeRng() * W));
+    holes = garbageHoleChain(match, startHole, total, rate);
+    p.garbageHoleCarry = truncated ? holes[holes.length - 1] : null;
+  }
   var vis = ensureVisBoard(p);
   var pushedOut = p.board.slice(0, total);
   var died = pushedOut.some(function(r){ return r.some(function(v){ return !!v; }); });
   p.board = p.board.slice(total);
   p.visBoard = vis.slice(total);
+  var hi = 0;
   batches.forEach(function(b){
     for (var i=0;i<b.rows;i++){
-      var row=[];
-      for (var x=0;x<W;x++) row.push(x===b.hole ? 0 : 'G');
+      var hole = holes[hi++], row=[];
+      for (var x=0;x<W;x++) row.push(x===hole ? 0 : 'G');
       p.board.push(row);
       p.visBoard.push(new Array(W).fill(match.frame));
     }
@@ -6852,6 +6920,7 @@ function killPlayer(match, p){
     p.board = emptyBoard();
     p.visBoard = null;
     p.pending = [];
+    p.garbageHoleCarry = null;
     p.b2b = 0; p.combo = 0; p.cur = null;
     p.areTimer = Math.max(30, areFramesFor(match.rule));
     p.popup = 'REVIVE! 残り' + p.life;
@@ -6891,20 +6960,33 @@ function makeMatch(seed, aiLevel, rule){
       ? Math.min(20, parseInt(match.custom.eventSet.slice(4),10) || 0)
       : 10;
   }
+  /* 初期おじゃまの穴もgarbageHoleChangeに従う
+     （現行=-1では従来どおり段ごとにランダム） */
+  var initRate = match.custom.garbageHoleChange;
   if (digInit > 0){
     match.players.forEach(function(p){
+      var dholes = initRate >= 0
+        ? garbageHoleChain(match, Math.floor(match.holeRng() * W),
+                           digInit, initRate)
+        : null;
       for (var di=0;di<digInit;di++){
-        var dhole = Math.floor(match.holeRng() * W), drow = [];
+        var dhole = dholes ? dholes[di]
+                           : Math.floor(match.holeRng() * W), drow = [];
         for (var dx2=0;dx2<W;dx2++) drow.push(dx2===dhole ? 0 : 'G');
         p.board[H - 1 - di] = drow;
       }
     });
   }
-  /* ハンデ: AI初期おじゃま（穴位置は段ごとにランダム） */
+  /* ハンデ: AI初期おじゃま（穴はgarbageHoleChangeに従う） */
   if (match.handicap.garbage > 0){
     var aiBoard = match.players[1].board;
+    var gholes = initRate >= 0
+      ? garbageHoleChain(match, Math.floor(match.holeRng() * W),
+                         match.handicap.garbage, initRate)
+      : null;
     for (var gi = 0; gi < match.handicap.garbage; gi++){
-      var hole = Math.floor(match.holeRng() * W), grow = [];
+      var hole = gholes ? gholes[gi]
+                        : Math.floor(match.holeRng() * W), grow = [];
       for (var gx = 0; gx < W; gx++) grow.push(gx === hole ? 0 : 'G');
       aiBoard[H - 1 - gi] = grow;
     }
@@ -7919,7 +8001,9 @@ function updateMatch(match){
         p.eventWave++;
         p.pending.push({ lines:amount,
           hole:Math.floor(match.holeRng()*W),
-          readyFrame:match.frame + 120 });
+          readyFrame:match.frame + 120 +
+            (typeof cust2.garbageDelay === 'number'
+              ? cust2.garbageDelay : 0) });
       }
     });
   }
@@ -9440,7 +9524,13 @@ function render(ctx){
     ctx.fillStyle = '#9fd8ff';
     var custTxt = 'カスタム ' + match.custom.fieldW + '×' + match.custom.fieldH +
       (match.custom.eventSet !== 'X' ? ' ' + match.custom.eventSet : '') +
-      (match.custom.mission !== 'none' ? ' mission:' + match.custom.mission : '');
+      (match.custom.mission !== 'none' ? ' mission:' + match.custom.mission : '') +
+      (match.custom.garbageHoleChange >= 0
+        ? ' 穴変化' + match.custom.garbageHoleChange + '%' : '') +
+      (match.custom.garbageDelay > 0
+        ? ' 猶予' + match.custom.garbageDelay + 'f' : '') +
+      (match.custom.garbageRiseLimit !== Infinity
+        ? ' 上限' + match.custom.garbageRiseLimit + '段' : '');
     if (OPP && OPP.mirrored){
       ctx.textAlign = 'left';
       ctx.fillText(custTxt, Math.max(16, 0.07*STAGE_W), 70);
@@ -10242,6 +10332,9 @@ if (typeof module !== 'undefined' && module.exports){
     wrFeatures:wrFeatures, WR_Model:WR_Model, WR_Board:WR_Board,
     WR_Engine:WR_Engine, WR_BUILTIN_W:WR_BUILTIN_W,
     CUSTOM:CUSTOM, sanitizeCustom:sanitizeCustom,
+    CUSTOM_DEFAULTS:CUSTOM_DEFAULTS, CUSTOM_CHOICES:CUSTOM_CHOICES,
+    insertGarbage:insertGarbage, garbageHoleChain:garbageHoleChain,
+    nextGarbageHole:nextGarbageHole,
     customAIFallbackReason:customAIFallbackReason,
     applyFieldSize:applyFieldSize, nextSeqPiece:nextSeqPiece,
     makeMatch:makeMatch, startMatch:startMatch, updateMatch:updateMatch,
