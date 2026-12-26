@@ -1896,15 +1896,6 @@
     font-size: 10.5px; font-weight: 800; border-radius: 4px;
     padding: 0 4px; vertical-align: 1px; }
   html[data-theme="light"] .achBadge .achDate { color: #8a6400; }
-  #achToast {
-    position: absolute; z-index: 40; left: 50%; bottom: 14%;
-    transform: translateX(-50%); pointer-events: none;
-    background: rgba(64,48,8,0.95); color: #ffe9b0;
-    border: 2px solid #ffd479; border-radius: 12px;
-    padding: 8px 16px; font-weight: 700; font-size: 16px;
-    box-shadow: 0 8px 28px rgba(0,0,0,0.55); text-align: center;
-    max-width: 92%;
-  }
   #tutorialBanner {
     position: absolute; z-index: 34; left: 50%; top: 56px;
     transform: translateX(-50%); pointer-events: none;
@@ -3919,8 +3910,7 @@
         ミノ文字が付くので、小さくても順番を追えます。相手の積みが
         高さ10段以上になると最上段に破線と「高さN」が出ます
         （15段以上は赤）。自分の積みも15段以上で同じ警告が出ます（17段以上は赤）。
-        操作ミノが高い位置にある間は、左右端からゴーストまでの落下ガイド線が
-        薄く出て着地列を追えます。おじゃまブロックには斜めの筋が入ります。
+        おじゃまブロックには斜めの筋が入ります。
         操作中ミノとゴーストには外周だけの縁取りが付き、形を1つの塊として読めます。
         接地してロックが近づくと縁が橙→赤に変わり、太くもなります。
         盤面横の赤いゲージは、次に消去なしで置くとせり上がるおじゃまの段数です。
@@ -4296,7 +4286,7 @@
         見たり、一覧画像（PNG）を保存したりできます。</li>
         <li><b>実績:</b> 初パフェ・連勝・掘りクリアなどのバッジが、操作設定の
         「対戦統計・棋譜保存」に「対戦／技／一人用」のカテゴリ別に集まります。
-        解除した瞬間に画面にも表示されます。
+        解除の瞬間に画面へ割り込む通知は出ないので、ここで確認してください。
         未解除のうち進捗が数えられるもの（勝利数・累計回数・1戦火力・
         40ライン／掘りのタイム切りまであと何秒・勝ち上がりの最高到達・
         オープナーの形の最高一致率など）は
@@ -4328,8 +4318,8 @@
         「端末に合わせる」はOSのライト／ダーク設定に
         追従します。クイック設定のテーマ欄の横には色見本が出ます。操作設定「表示・音」の「テーマ見本」では全テーマの盤面色・強調色・ミノ色を並べて比べ、押してそのまま切り替えられます（色覚対応／ミノ色パレット優先中は、ミノ色が全テーマ共通である旨も出ます）。
         操作設定の「表示・音」では盤面グリッド（標準／濃い／なし）と
-        ミノの質感（つやあり／フラット／縁取り）、勝率／進捗バーと
-        落下ガイド線の表示ON/OFFも変えられます。軽量モードの欄には
+        ミノの質感（つやあり／フラット／縁取り）、勝率／進捗バーの
+        表示ON/OFFも変えられます。軽量モードの欄には
         直近の対戦中の描画実測（画面更新fps・描画1回の時間・
         長いフレーム（34ms超）の割合）が出て、重いときや
         カクつくときは軽量モードONの推奨とワンタップボタンも出ます。
@@ -4695,7 +4685,6 @@
     <button id="btnTutEnd" type="button">ガイドを終了</button>
   </div>
 </div>
-<div id="achToast" hidden role="status" aria-live="polite"></div>
 <div id="stampBar" hidden>
   <button id="btnStampToggle" type="button" aria-expanded="false"
     title="スタンプを送る（キーボード1〜6でも送信）">💬 スタンプ</button>
@@ -4822,7 +4811,6 @@
           <option value="outline">縁取り</option>
         </select></label>
       <label title="盤面の上にリアルタイム勝率（一人用では目標までの進捗）を横バーで表示します。OFFで盤面上部がすっきりします"><input type="checkbox" id="setWinBar" checked> 勝率／進捗バーを表示（初期ON）</label>
-      <label title="操作ミノが高い位置にある間、左右端からゴーストまでの落下ガイド線を薄く表示します（ゴーストOFFのときは出ません）"><input type="checkbox" id="setDropGuide" checked> 落下ガイド線を表示（初期ON）</label>
       <label title="動作が重い端末向け。描画だけを間引くので、操作の速さは変わりません"><input type="checkbox" id="setLite"> 軽量モード（描画を約30fpsに間引き＋解像度を抑える。物理・入力は60fpsのまま、初期OFF）</label>
       <span class="unit" id="perfInfo" role="status">描画の重さは対戦中に自動で測ります（直近の対戦中の実測がここに出ます）</span>
       <button id="btnPerfLite" type="button" hidden
@@ -11085,8 +11073,7 @@ function buildSettingsExport(){
       nextSide:DISPLAY_PREFS.nextSide, oppSize:DISPLAY_PREFS.oppSize,
       gridStyle:DISPLAY_PREFS.gridStyle, minoStyle:DISPLAY_PREFS.minoStyle,
       minoPalette:sanitizeMinoPalette(DISPLAY_PREFS.minoPalette),
-      winBar:DISPLAY_PREFS.winBar !== false,
-      dropGuide:DISPLAY_PREFS.dropGuide !== false
+      winBar:DISPLAY_PREFS.winBar !== false
     },
     audio:{ se:!!AUDIO.se, seVol:AUDIO.seVol, bgmVol:AUDIO.bgmVol,
             muted:!!AUDIO.muted },
@@ -11132,7 +11119,6 @@ function sanitizeDisplayPrefsImport(src){
   if (['small','normal','large'].indexOf(src.oppSize) >= 0)
     out.oppSize = src.oppSize;
   if (typeof src.winBar === 'boolean') out.winBar = src.winBar;
-  if (typeof src.dropGuide === 'boolean') out.dropGuide = src.dropGuide;
   return out;
 }
 var KEY_IMPORT_ACTS = ['left','right','rotR','rotL','rot180','hard',
@@ -11298,7 +11284,6 @@ function importSettingsData(data){
     setEl('setMinoStyle', DISPLAY_PREFS.minoStyle);
     setEl('setMinoPalette', DISPLAY_PREFS.minoPalette);
     setCheck('setWinBar', DISPLAY_PREFS.winBar !== false);
-    setCheck('setDropGuide', DISPLAY_PREFS.dropGuide !== false);
     if (typeof computeLayout === 'function' &&
         typeof STAGE_W !== 'undefined')
       computeLayout(STAGE_W, STAGE_H, LAYOUT.fit);
@@ -24400,35 +24385,6 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
         ctx.globalAlpha = 1;
       }
     }
-    /* 63周目: 自分の盤面だけ、操作ミノの左右端からゴーストまでの
-       落下ガイド線を薄く出す。高い位置から落とすときに着地列を
-       目で追いやすくする（ゴーストOFF設定・接地近く・相手ミニ盤面
-       では出さない） */
-    if (!mini && SETTINGS.ghost && SETTINGS.ghostAlpha > 0 &&
-        (typeof DISPLAY_PREFS === 'undefined' || !DISPLAY_PREFS ||
-         DISPLAY_PREFS.dropGuide !== false) &&
-        gy2 - p.cur.y >= 4){
-      var minCx = 99, maxCx = -99, maxCy = -99;
-      ROTS[p.cur.type][p.cur.rot].forEach(function(c){
-        minCx = Math.min(minCx, c[0]); maxCx = Math.max(maxCx, c[0]);
-        maxCy = Math.max(maxCy, c[1]);
-      });
-      ctx.save();
-      ctx.globalAlpha = 0.3;
-      ctx.strokeStyle = colorFor(p.cur.type);
-      ctx.lineWidth = Math.max(1.5, cell / 16);
-      if (ctx.setLineDash) ctx.setLineDash([cell / 3, cell / 4]);
-      var guideTop = by + (dispY + maxCy + 1 - topVis) * cell;
-      var guideBot = by + (gy2 - topVis) * cell;
-      ctx.beginPath();
-      ctx.moveTo(bx + (dispX + minCx) * cell + 1, guideTop);
-      ctx.lineTo(bx + (dispX + minCx) * cell + 1, guideBot);
-      ctx.moveTo(bx + (dispX + maxCx + 1) * cell - 1, guideTop);
-      ctx.lineTo(bx + (dispX + maxCx + 1) * cell - 1, guideBot);
-      ctx.stroke();
-      if (ctx.setLineDash) ctx.setLineDash([]);
-      ctx.restore();
-    }
     ROTS[p.cur.type][p.cur.rot].forEach(function(c){
       drawCell(ctx, bx+(dispX+c[0])*cell, by+(dispY+c[1]-topVis)*cell, cell,
                cust.bone ? '#e8e4d8' : colorFor(p.cur.type), false, p.cur.type);
@@ -29344,7 +29300,7 @@ var DISPLAY_DEFAULTS = { colorMode:'normal', lite:false,
                       vibrateLevel:'normal', aiExplain:true,
                       nextSide:'right', oppSize:'normal',
                       gridStyle:'standard', minoStyle:'gloss', minoPalette:'theme',
-                      winBar:true, dropGuide:true };
+                      winBar:true };
 var DISPLAY_PREFS = {};
 for (var dpk in DISPLAY_DEFAULTS) DISPLAY_PREFS[dpk] = DISPLAY_DEFAULTS[dpk];
 /* 129周目: 描画パフォーマンスの実測。対戦中（ポーズ・終了・
@@ -29451,8 +29407,6 @@ try {
       DISPLAY_PREFS.oppSize = dp.oppSize;
     if (dp && typeof dp.winBar === 'boolean')
       DISPLAY_PREFS.winBar = dp.winBar;
-    if (dp && typeof dp.dropGuide === 'boolean')
-      DISPLAY_PREFS.dropGuide = dp.dropGuide;
   }
 } catch(e){}
 COACH_MODE = DISPLAY_PREFS.coach;
@@ -29988,9 +29942,6 @@ function displayDiffs(){
     { id:'setWinBar', label:'勝率／進捗バー',
       cur:DISPLAY_PREFS.winBar !== false,
       def:DISPLAY_DEFAULTS.winBar, fmt:onOff },
-    { id:'setDropGuide', label:'落下ガイド線',
-      cur:DISPLAY_PREFS.dropGuide !== false,
-      def:DISPLAY_DEFAULTS.dropGuide, fmt:onOff },
     { id:'setFontSize', label:'文字サイズ', cur:DISPLAY_PREFS.fontSize,
       def:DISPLAY_DEFAULTS.fontSize,
       fmt:function(v){ return { normal:'標準', large:'大',
@@ -32313,28 +32264,15 @@ function saveAchievements(){
   try { TB_STORE.setItem('tetorisubot-achievements-v1',
     JSON.stringify(ACH)); } catch(e){}
 }
-var achToastQueue = [], achToastTimer = null;
-function achToastNext(){
-  if (typeof document === 'undefined') return;
-  var el = document.getElementById('achToast');
-  if (!el){ achToastQueue = []; return; }
-  var msg = achToastQueue.shift();
-  if (!msg){ el.hidden = true; achToastTimer = null; return; }
-  el.textContent = msg;
-  el.hidden = false;
-  achToastTimer = setTimeout(achToastNext, 2800);
-}
+/* 実績解除の割り込み通知（トースト・連動SE）は出さない。
+   解除は記録だけして、一覧・進捗表示で確認できるようにする。
+   silent引数は既存呼び出し互換のため残す（現状は無関係）。 */
 function unlockAchievement(id, silent){
   var def = null;
   ACH_DEFS.forEach(function(d){ if (d.id === id) def = d; });
   if (!def || ACH.unlocked[id]) return false;
   ACH.unlocked[id] = Date.now();
   saveAchievements();
-  if (!silent && typeof document !== 'undefined'){
-    achToastQueue.push('🏅 実績解除「' + def.icon + ' ' + def.name + '」');
-    if (!achToastTimer) achToastNext();
-    if (typeof playSe === 'function') playSe('pc');
-  }
   if (typeof window !== 'undefined' && window.refreshAchievements)
     window.refreshAchievements();
   return true;
@@ -33019,7 +32957,7 @@ function tutorialAdvance(id){
     TUTORIAL.done = true;
     unlockAchievement('tutorialClear');
     if (typeof setStatus === 'function')
-      setStatus('🎓 チュートリアル完了！実績「チュートリアル卒業」を解除しました');
+      setStatus('🎓 チュートリアル完了！');
   } else if (typeof playSe === 'function') playSe('clear');
   tutorialRender();
 }
@@ -41749,9 +41687,8 @@ function initDOM(){
       el.blur();
     });
   });
-  /* 73周目: 勝率／進捗バー・落下ガイド線の表示切替（即時反映） */
-  [['setWinBar','winBar','勝率／進捗バー'],
-   ['setDropGuide','dropGuide','落下ガイド線']].forEach(function(spec){
+  /* 73周目: 勝率／進捗バーの表示切替（即時反映） */
+  [['setWinBar','winBar','勝率／進捗バー']].forEach(function(spec){
     var el = document.getElementById(spec[0]);
     if (!el) return;
     el.checked = DISPLAY_PREFS[spec[1]] !== false;
@@ -42028,7 +41965,7 @@ function initDOM(){
     var liteBeforeReset153 = DISPLAY_PREFS.lite;
     ['colorMode','lite','fontSize','theme','vkAlpha','vibrate',
      'vibrateLevel','gridStyle','minoStyle','minoPalette',
-     'winBar','dropGuide']
+     'winBar']
     .forEach(function(k){
       DISPLAY_PREFS[k] = DISPLAY_DEFAULTS[k];
     });
@@ -42053,7 +41990,7 @@ function initDOM(){
       if (el) el.value = DISPLAY_PREFS[pair[1]];
     });
     if (liteEl) liteEl.checked = DISPLAY_PREFS.lite;
-    [['setWinBar','winBar'], ['setDropGuide','dropGuide']]
+    [['setWinBar','winBar']]
     .forEach(function(pair){
       var el = document.getElementById(pair[0]);
       if (el) el.checked = DISPLAY_PREFS[pair[1]] !== false;
