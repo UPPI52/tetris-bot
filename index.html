@@ -5059,8 +5059,8 @@
     探索はロック直後からARE・レベル間隔の待ち時間と重ねて先読みするため、
     通常は出現した瞬間に操作を始めます（思考が待ち時間より長い場合だけ
     出現位置で少し待ちます）。出現後に移動・回転し、スピン／タックでは接地してから回転し
-    （Techmino準拠では接地までの落下にinsDown＝Wキーの瞬間落下を使い、
-    途中の高さで止める落下とぷよテト2準拠ではソフトドロップを使います）、
+    （接地までの落下も含め、AIは瞬間落下を使わず、プレイヤーと同じ
+    ソフトドロップ速度で落とします）、
     最後は必ずハードドロップでロックします。レベル差は探索の強さと
     次の手を始めるまでの間隔（目標pps）で付き、ミノ自体の速度は変わりません。
     スピンのようにソフトドロップが要る手は、操作時間の分だけ実効ppsが下がることがあります。
@@ -22637,24 +22637,13 @@ function aiExecFrame(match, p, exec){
        ソフトドロップとして再生する（速度はプレイヤーと同一） */
     var target = a.act === 'SD' ? Infinity : a.count;
     if (exec.phase === 'press'){
-      /* Techminoでは接地までの落下はinsDown（Wキー。人間も使える
-         瞬間落下、ロックはしない）で1フレームにできる。スピン／
-         タックの接地回転前にソフトドロップで十数段落とすと
-         それだけで30フレーム以上かかり、実効ppsの主因になっていた。
-         途中の高さで止める落下（タック入口など）は従来どおり
-         ソフトドロップで再生する。ぷよテト2にはinsDownがないので
-         ソフトドロップのまま */
-      if (match.rule === 'techmino' && p.cur){
-        var gy = ghostYBoard(p.board, p.cur);
-        if (gy > p.cur.y && gy - p.cur.y <= target){
-          p.hardFx = { type:p.cur.type, rot:p.cur.rot, x:p.cur.x,
-                       fromY:p.cur.y, toY:gy,
-                       startFrame:match.frame, duration:9 };
-          instantDown(p, match.rule);
-          exec.done = target;
-          return true;
-        }
-      }
+      /* 接地までの落下も含め、AIは瞬間落下（insDown）を使わない。
+         以前はTechminoで接地までのD/SDをinsDownで1フレームに
+         落としており、ソフトドロップが明らかに速すぎた。
+         両ルールともプレイヤーのソフトドロップ設定
+         （sddas/sdarr、ぷよテト2は重力×20追従）と完全に同じ
+         速度で再生する。スピン手はその分実効ppsが下がるが、
+         手数の調整はレベル／AI速度%の出現待ちで行う従来方式のまま */
       /* キーを押した瞬間（pressActionのソフトドロップと同一） */
       exec.sdCharge = 0;
       exec.sdAcc = 0;
