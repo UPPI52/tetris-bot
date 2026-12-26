@@ -3438,7 +3438,7 @@
         <option value="techmino" selected>Techmino準拠</option>
         <option value="ppt2">ぷよテト2準拠</option>
       </select></label>
-    <label for="quickAiLevel">AIレベル
+    <label for="quickAiLevel"><span id="quickAiLevelText">AIレベル</span>
       <select id="quickAiLevel" title="AIレベル（下の「AI・ハンデ」欄と同じ設定。AI対戦中は次の手から即時反映）">
         <option value="0">Lv0 最弱</option>
         <option value="1">Lv1 ゆっくり</option>
@@ -3567,6 +3567,16 @@
       <option value="5">Lv5 全力</option>
       <option value="6">Lv6 最強</option>
     </select>
+    <label for="spectateRightLevel">右AIレベル</label>
+    <select id="spectateRightLevel" title="AI対AI観戦の右AIレベル（観戦中は次の手から即時反映）">
+      <option value="0">Lv0 最弱</option>
+      <option value="1">Lv1 ゆっくり</option>
+      <option value="2">Lv2</option>
+      <option value="3" selected>Lv3 標準</option>
+      <option value="4">Lv4 強い</option>
+      <option value="5">Lv5 全力</option>
+      <option value="6">Lv6 最強</option>
+    </select>
     <label for="spectateSpeed">観戦速度</label>
     <select id="spectateSpeed" title="AI対AI観戦の再生速度（0.5〜3倍。観戦中も即時反映され、カウントダウンも同じ速度で進みます。棋譜再生の速度とは別です）">
       <option value="0.5">0.5倍</option>
@@ -3591,9 +3601,9 @@
     </select>
     <button id="btnSpectateSwap" type="button"
       title="左AIと右AIのレベルとエンジンを入れ替えます（観戦中は次の手から即時反映され、棋譜にも記録されます）">⇄ 左右入替</button>
-    <span class="pendingNote" id="spectateNote">右AIはAIレベルの欄で設定。観戦中はハンデ／自動調整なし</span>
+    <span class="pendingNote" id="spectateNote">左右のレベル・エンジンはここで変更（観戦中は次の手から即時反映）。観戦中はハンデ／自動調整なし</span>
   </span>
-  <span class="grp"><label for="aiLevel" id="aiLevelLabel">AIレベル</label>
+  <span class="grp" id="aiLevelGrp"><label for="aiLevel" id="aiLevelLabel">AIレベル</label>
     <select id="aiLevel" title="AIレベル（AI対戦中・AI対AI観戦の右AIは次の手から即時反映。一人用・友達対戦・終了後は次のAI対戦から反映）">
       <option value="0">Lv0 最弱</option>
       <option value="1">Lv1 ゆっくり</option>
@@ -4215,6 +4225,9 @@
         <li><b>AI対AI観戦:</b> メインメニューまたはメニューの「モード」で
         「AI対AI観戦」を選ぶと、左AIと右AIのレベルとエンジン
         （自動／Cold Clear／Hoiko／自作AI）をそれぞれ指定して観戦できます。
+        メインメニューでも左AIレベル・左右エンジンを選べ、観戦中の
+        設定画面「AI・ハンデ」の観戦欄でも左右のレベル・エンジンを
+        変更できます（次の手から即時反映）。
         自動はルール連動（Techmino準拠=Cold Clear、ぷよテト2準拠=Hoiko移植）で、
         ぷよテト2でCold Clearを選ぶと180°なし・NEXT5の条件で、
         TechminoでHoikoを選ぶと180°回転・全ミノスピン・小数火力を
@@ -4805,7 +4818,7 @@
       aria-pressed="false">練習</button>
   </div>
   <div class="welcomeRow" id="welcomeLevelRow">
-    <label class="welcomeLabel" for="welcomeAiLevel">3. AIレベル</label>
+    <label class="welcomeLabel" id="welcomeLevelLabel" for="welcomeAiLevel">3. AIレベル</label>
     <select id="welcomeAiLevel">
       <option value="0">Lv0 最弱</option>
       <option value="1">Lv1 ゆっくり</option>
@@ -4816,6 +4829,32 @@
       <option value="6">Lv6 最強</option>
     </select>
     <span id="welcomeLevelNote">先勝なし・同じミノ順で対戦</span>
+  </div>
+  <div class="welcomeRow" id="welcomeSpectateRow" hidden>
+    <label class="welcomeLabel" for="welcomeSpectateLevel">左AIレベル</label>
+    <select id="welcomeSpectateLevel">
+      <option value="0">Lv0 最弱</option>
+      <option value="1">Lv1 ゆっくり</option>
+      <option value="2">Lv2</option>
+      <option value="3" selected>Lv3 標準</option>
+      <option value="4">Lv4 強い</option>
+      <option value="5">Lv5 全力</option>
+      <option value="6">Lv6 最強</option>
+    </select>
+    <label for="welcomeSpectateLeftEngine">左AIエンジン</label>
+    <select id="welcomeSpectateLeftEngine">
+      <option value="auto" selected>自動（ルール連動）</option>
+      <option value="cc">Cold Clear</option>
+      <option value="hoiko">Hoiko</option>
+      <option value="own">自作AI</option>
+    </select>
+    <label for="welcomeSpectateRightEngine">右AIエンジン</label>
+    <select id="welcomeSpectateRightEngine">
+      <option value="auto" selected>自動（ルール連動）</option>
+      <option value="cc">Cold Clear</option>
+      <option value="hoiko">Hoiko</option>
+      <option value="own">自作AI</option>
+    </select>
   </div>
   <p class="welcomeKeys"><b>操作:</b> タッチは左クラスタ＝移動・ドロップ、
   右クラスタ＝ホールド・回転。<span class="welcomeKeysKb">キーボードは
@@ -8741,6 +8780,22 @@ function syncSpectateUI(){
   if (lv){ lv.value = String(replaySpec ? replaySpec.leftLevel
                                          : SPECTATE_LEFT.level);
            lv.disabled = !!replay; }
+  /* 右AIレベルも観戦欄の中に並べる（左だけ観戦欄・右は別の欄、
+     という分かれ方だと両方いじれることが分からなかった）。
+     実体は従来のaiLevelで、ここはその同期表示＋変更入口 */
+  var rightLvSyncEl = document.getElementById('spectateRightLevel');
+  if (rightLvSyncEl){
+    var mainLvEl = document.getElementById('aiLevel');
+    rightLvSyncEl.value = String(replaySpec ? replaySpec.rightLevel
+      : sanitizeAiLevel(mainLvEl ? mainLvEl.value : 3));
+    rightLvSyncEl.disabled = !!replay ||
+      (typeof TOURNAMENT !== 'undefined' && TOURNAMENT.active);
+  }
+  var aiGrp = document.getElementById('aiLevelGrp');
+  if (aiGrp) aiGrp.hidden = !!show;
+  var quickLvText = document.getElementById('quickAiLevelText');
+  if (quickLvText)
+    quickLvText.textContent = show ? '右AIレベル' : 'AIレベル';
   var spd = document.getElementById('spectateSpeed');
   if (spd){ spd.value = String(sanitizeSpectateSpeed(SPECTATE_LEFT.speed));
             spd.disabled = !!replay; }
@@ -8787,7 +8842,8 @@ function syncSpectateUI(){
       (replaySpec
         ? '（棋譜再生中。速度は棋譜再生パネルの再生速度で変更）'
         : '・観戦速度' + spectateSpeedLabel(SPECTATE_LEFT.speed) +
-          '（右AIはAIレベルの欄で設定。観戦中はハンデ／自動調整なし）');
+          '（左右のレベル・エンジンは上の欄で変更。観戦中は次の手から' +
+          '即時反映、ハンデ／自動調整なし）');
   }
   var swapBtn = document.getElementById('btnSpectateSwap');
   if (swapBtn){
@@ -8876,6 +8932,17 @@ function swapSpectateSides(){
     if (lvEl) lvEl.value = String(swapped.right.level);
     var welcomeLvEl = document.getElementById('welcomeAiLevel');
     if (welcomeLvEl) welcomeLvEl.value = String(swapped.right.level);
+    var welcomeLeftEl = document.getElementById('welcomeSpectateLevel');
+    if (welcomeLeftEl)
+      welcomeLeftEl.value = String(swapped.left.level);
+    var welcomeLeftEngEl =
+      document.getElementById('welcomeSpectateLeftEngine');
+    if (welcomeLeftEngEl)
+      welcomeLeftEngEl.value = swapped.left.engine;
+    var welcomeRightEngEl =
+      document.getElementById('welcomeSpectateRightEngine');
+    if (welcomeRightEngEl)
+      welcomeRightEngEl.value = swapped.right.engine;
   }
   var live = typeof match !== 'undefined' && match &&
     match.spectate && !match.over;
@@ -41495,9 +41562,27 @@ function initDOM(){
         setStatus('左AIレベルをLv' + SPECTATE_LEFT.level +
           'にしました（次の観戦から反映されます）');
       }
+      var welcomeLeftEl2 =
+        document.getElementById('welcomeSpectateLevel');
+      if (welcomeLeftEl2)
+        welcomeLeftEl2.value = String(SPECTATE_LEFT.level);
       /* 154周目監査: 観戦の概要（左AIレベル）も合わせる */
       syncSpectateUI();
       refreshAiGuide();
+    });
+  }
+  var spectateRightLevelEl =
+    document.getElementById('spectateRightLevel');
+  if (spectateRightLevelEl){
+    spectateRightLevelEl.addEventListener('change', function(ev){
+      /* 右AIレベルの実体はaiLevel。既存ハンドラ（即時反映・棋譜記録・
+         勝ち上がり／棋譜再生ガード・概要同期）をそのまま通す */
+      var mainEl = document.getElementById('aiLevel');
+      if (!mainEl) return;
+      mainEl.value = ev.target.value;
+      mainEl.dispatchEvent(new Event('change', { bubbles:true }));
+      ev.target.value = mainEl.value;
+      syncSpectateUI();
     });
   }
   var spectateSpeedEl = document.getElementById('spectateSpeed');
@@ -41564,6 +41649,9 @@ function initDOM(){
           'にしました（次の観戦から反映されます）' +
           (note ? '。' + note : ''));
       }
+      var welcomeEngEl = document.getElementById(side === 0
+        ? 'welcomeSpectateLeftEngine' : 'welcomeSpectateRightEngine');
+      if (welcomeEngEl) welcomeEngEl.value = value;
       syncSpectateUI();
       refreshAiGuide();
     });
@@ -44842,6 +44930,27 @@ function initDOM(){
   var welcomeAiLevelEl = document.getElementById('aiLevel');
   if (welcomeLevelEl && welcomeAiLevelEl)
     welcomeLevelEl.value = welcomeAiLevelEl.value;
+  /* 観戦の左AIレベル・左右エンジンもメインメニューで選べるように
+     する（従来は右AIレベルだけ出て、左とエンジンは設定画面の
+     観戦欄まで行かないと触れなかった）。未確定の選択として保持し、
+     開始／設定画面へ移るときに設定欄のchange配線へ渡す */
+  var welcomeSpectateLevelEl =
+    document.getElementById('welcomeSpectateLevel');
+  var welcomeSpectateLeftEngEl =
+    document.getElementById('welcomeSpectateLeftEngine');
+  var welcomeSpectateRightEngEl =
+    document.getElementById('welcomeSpectateRightEngine');
+  function syncWelcomeSpectateFields(){
+    if (welcomeSpectateLevelEl)
+      welcomeSpectateLevelEl.value = String(SPECTATE_LEFT.level);
+    if (welcomeSpectateLeftEngEl)
+      welcomeSpectateLeftEngEl.value =
+        sanitizeAiEngine(SPECTATE_LEFT.engine);
+    if (welcomeSpectateRightEngEl)
+      welcomeSpectateRightEngEl.value =
+        sanitizeAiEngine(SPECTATE_RIGHT_ENGINE);
+  }
+  syncWelcomeSpectateFields();
   function syncWelcomeRuleBtns(){
     var t = document.getElementById('welcomeRuleTechmino');
     var q = document.getElementById('welcomeRulePpt2');
@@ -44865,10 +44974,15 @@ function initDOM(){
       : welcomeMode === 'spectate' ? '▶ AI対AI観戦開始'
       : welcomeMode === 'practice' ? '▶ 練習メニューへ'
       : '▶ AI対戦開始';
+    var specRow = document.getElementById('welcomeSpectateRow');
+    if (specRow) specRow.hidden = welcomeMode !== 'spectate';
+    var levelLabel = document.getElementById('welcomeLevelLabel');
+    if (levelLabel) levelLabel.textContent =
+      welcomeMode === 'spectate' ? '3. 右AIレベル' : '3. AIレベル';
     var note = document.getElementById('welcomeLevelNote');
     if (note) note.textContent =
       welcomeMode === 'spectate'
-        ? '右AIのレベル（左AI・エンジンはメニューの観戦欄で）'
+        ? '左AIレベル・左右エンジンも下で変更できます'
         : welcomeMode === 'friend'
           ? '友達対戦ではAIレベルは使いません'
           : welcomeMode === 'practice'
@@ -44897,6 +45011,7 @@ function initDOM(){
     syncWelcomeRuleBtns();
     if (welcomeLevelEl && welcomeAiLevelEl)
       welcomeLevelEl.value = welcomeAiLevelEl.value;
+    syncWelcomeSpectateFields();
   };
   /* 対戦中・メニュー画面からメインメニューへ戻る。対戦は一時停止し、
      メインメニューを閉じれば元のポーズ状態で対戦へ戻る */
@@ -44908,6 +45023,7 @@ function initDOM(){
     syncWelcomeModeBtns();
     if (welcomeLevelEl && welcomeAiLevelEl)
       welcomeLevelEl.value = welcomeAiLevelEl.value;
+    syncWelcomeSpectateFields();
     welcomeFromMatch = !!fromMatch;
     welcomeOpen = true;
     var el = document.getElementById('welcomeCard');
@@ -44956,6 +45072,31 @@ function initDOM(){
     }
     return changed;
   }
+  /* メインメニューで選んだ左AIレベル・左右エンジンを設定欄へ渡す。
+     設定欄のchange配線を通すので、保存・観戦中なら即時反映＋棋譜
+     記録・概要同期は設定画面で変えたときと完全に揃う */
+  function welcomeApplySpectate(){
+    if (welcomeMode !== 'spectate') return false;
+    var changed = false;
+    function applyField(welcomeEl, settingId, current, sanitize){
+      if (!welcomeEl) return;
+      var value = sanitize(welcomeEl.value);
+      welcomeEl.value = String(value);
+      if (value === current) return;
+      var settingEl = document.getElementById(settingId);
+      if (!settingEl) return;
+      settingEl.value = String(value);
+      settingEl.dispatchEvent(new Event('change', { bubbles:true }));
+      changed = true;
+    }
+    applyField(welcomeSpectateLevelEl, 'spectateLevel',
+      SPECTATE_LEFT.level, sanitizeAiLevel);
+    applyField(welcomeSpectateLeftEngEl, 'spectateLeftEngine',
+      sanitizeAiEngine(SPECTATE_LEFT.engine), sanitizeAiEngine);
+    applyField(welcomeSpectateRightEngEl, 'spectateRightEngine',
+      sanitizeAiEngine(SPECTATE_RIGHT_ENGINE), sanitizeAiEngine);
+    return changed;
+  }
   function welcomeSetMode(mode){
     if (currentMode === mode){ syncSpectateUI(); return false; }
     var modeElW = document.getElementById('modeSel');
@@ -44979,7 +45120,9 @@ function initDOM(){
      メインメニューの未確定選択を適用しない */
   window.__welcomeCommitSelection = function(){
     if (!welcomeOpen) return;
-    welcomeApplyRuleAndLevel();
+    /* モードを先に確定させる。観戦へ移ると勝ち上がりが終了し、
+       右AIレベルの変更が勝ち上がりガードで差し戻されなくなる
+       （従来はレベル適用が先で、勝ち上がり中は選んでも戻っていた） */
     if (welcomeMode === 'spectate') welcomeSetMode('aivs');
     else if (welcomeMode === 'vs') welcomeSetMode('vs');
     else if (welcomeMode === 'practice' &&
@@ -44988,6 +45131,8 @@ function initDOM(){
          表示されないよう、未選択なら練習ドリルを初期表示にする
          （種類は設定画面のモード欄で選び直せる） */
       welcomeSetMode('drill');
+    welcomeApplyRuleAndLevel();
+    welcomeApplySpectate();
     syncSpectateUI();
   };
   function welcomeStartMatch(){
@@ -45020,9 +45165,12 @@ function initDOM(){
       syncCloseBtn();
       return;
     }
-    var changed = welcomeApplyRuleAndLevel();
-    if (welcomeSetMode(welcomeMode === 'spectate' ? 'aivs' : 'vs'))
-      changed = true;
+    /* モード確定を先にする（観戦開始時に勝ち上がりガードで
+       右AIレベルが差し戻されないように） */
+    var changed = welcomeSetMode(
+      welcomeMode === 'spectate' ? 'aivs' : 'vs');
+    if (welcomeApplyRuleAndLevel()) changed = true;
+    if (welcomeApplySpectate()) changed = true;
     var seed = match ? match.seed
       : Math.floor(Math.random() * 1000000000);
     hideWelcomeCard();
