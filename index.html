@@ -34761,6 +34761,8 @@ function syncFriendWaitInfo(){
   var info = friendWaitInfoText(st,
     (nowWait153 - ONLINE.stateSince) / 1000,
     { code:ONLINE.code, attempts:ONLINE.reconnectAttempts,
+      diag:(ONLINE.peer && ONLINE.peer.diagText)
+        ? ONLINE.peer.diagText() : '',
       rtt:ONLINE.rtt, jitter:ONLINE.rttJitter,
       samples:ONLINE.rttSamples,
       pongAgeSec:ONLINE.lastPongAt
@@ -34994,10 +34996,16 @@ function updateFriendUI(){
    実接続テストで PeerJS 公開ブローカー経由だけでは
    「部屋は作れるが相手と繋がらない（ICE失敗）」が再現したため、
    接続方式を多重化した。6桁コード・登録不要・課金なしは維持。
-   - シグナリングを2系統並行: (A) 無料公開MQTTブローカー複数へ
+   - シグナリングを3系統並行: (A) 無料公開MQTTブローカー複数へ
      同時接続（WSS。どれか1つでも両者に届けば成立）し、自前で
-     offer/answer/ICEを交換する。(B) 従来のPeerJSクラウド
-     （WSS 443）。先に開いた経路で対戦する。
+     offer/answer/ICEを交換する。ホストは待機中2秒ごとに
+     presence（retained付き）を再送し、ゲストは全ブローカー＋
+     下記(C)へjoinを再送し続ける。(B) 従来のPeerJSクラウド
+     （WSS 443）。(C) PeerJSシグナリングサーバー（443）への
+     別ID接続で、同じシグナリング／中継メッセージを
+     CANDIDATEとして送る経路。MQTTの非標準ポート（8084/8884等）
+     が回線で塞がれていても、443が届く環境なら発見・中継できる。
+     先に開いた経路で対戦し、重複はmid/seqで除く。
    - ICEサーバーに STUN複数＋TURN（80/443・TCP/TLS含む）を追加。
      UDPが塞がれた回線でもTURN経由で直接接続を狙う。
    - それでも直接接続できない場合は、対戦メッセージをMQTT
@@ -35136,8 +35144,20 @@ function mqttDecStr(bytes){
     s += String.fromCharCode(bytes[i]);
   return decodeURIComponent(escape(s));
 }
+function onlineBrokerName(url){
+  if (url.indexOf('broker-cn.emqx') >= 0) return 'EMQX-CN';
+  if (url.indexOf('emqx') >= 0) return 'EMQX';
+  if (url.indexOf('hivemq') >= 0) return 'HiveMQ';
+  if (url.indexOf('eclipse') >= 0) return 'Eclipse';
+  if (url.indexOf('mosquitto') >= 0) return 'Mosquitto';
+  return url.replace(/^wss:\/\//, '').split('/')[0];
+}
 function MqttLink(url, clientId, owner){
   this.url = url;
+  this.name = onlineBrokerName(url);
+  this.subAck = false; /* 購読がブローカーに受理されたか（診断用） */
+  this.pubAck = 0;     /* QoS1 publish の受理回数（診断用） */
+  this.lastCloseCode = null;
   this.clientId = clientId;
   this.owner = owner;
   this.ws = null;
@@ -35160,20 +35180,21 @@ MqttLink.prototype.connect = function(){
   this.ws = ws;
   ws.binaryType = 'arraybuffer';
   ws.onopen = function(){
-    var body = mqttEncStr('MQTT').concat([4, 0x02, 0, 30])
+    var body = mqttEncStr('MQTT').concat([4, 0x02, 0, 60])
       .concat(mqttEncStr(self.clientId));
     self._send(mqttPacket(0x10, body));
   };
   ws.onmessage = function(ev){ self._onData(ev.data); };
   ws.onerror = function(){ try { ws.close(); } catch (e) {} };
-  ws.onclose = function(){
+  ws.onclose = function(ev){
     if (self.ws === ws) self.ws = null;
-    var was = self.connected;
+    self.lastCloseCode = ev && ev.code ? ev.code : null;
     self.connected = false;
+    self.subAck = false;
     self.buf = [];
     if (self.pingTimer){ clearInterval(self.pingTimer);
       self.pingTimer = null; }
-    if (was) self.owner._mqttState();
+    self.owner._mqttState();
     self._scheduleReconnect();
   };
 };
@@ -35212,14 +35233,14 @@ MqttLink.prototype._sendSubscribe = function(topic){
   var body = [id >> 8, id & 255].concat(mqttEncStr(topic)).concat([1]);
   this._send(mqttPacket(0x82, body));
 };
-MqttLink.prototype.publish = function(topic, payload, qos){
+MqttLink.prototype.publish = function(topic, payload, qos, retain){
   if (!this.connected) return false;
   var body = mqttEncStr(topic);
-  var type = 0x30;
+  var type = 0x30 | (retain ? 0x01 : 0);
   if (qos === 1){
     var id = this.packetId = (this.packetId % 60000) + 1;
     body = body.concat([id >> 8, id & 255]);
-    type = 0x32;
+    type |= 0x02;
   }
   var bytes = typeof TextEncoder !== 'undefined'
     ? new TextEncoder().encode(payload)
@@ -35263,8 +35284,8 @@ MqttLink.prototype._handlePacket = function(type, body){
       if (this.pingTimer) clearInterval(this.pingTimer);
       this.pingTimer = onlineInterval(function(){
         self._send(mqttPacket(0xc0, []));
-      }, 20000);
-      this.owner._mqttState();
+      }, 25000);
+      this.owner._mqttState(this);
     } else {
       try { if (this.ws) this.ws.close(); } catch (e) {}
     }
@@ -35286,7 +35307,9 @@ MqttLink.prototype._handlePacket = function(type, body){
     var payload = mqttDecStr(new Uint8Array(body.slice(pos)));
     this.owner._mqttMessage(topic, payload);
   }
-  /* SUBACK/PUBACK/PINGRESP は読み捨て */
+  if (kind === 0x90){ this.subAck = true; return; } /* SUBACK */
+  if (kind === 0x40){ this.pubAck++; return; }      /* PUBACK */
+  /* PINGRESP は読み捨て */
 };
 /* ---- 対戦コネクション（PeerJS DataConnection 互換の最小面） ---- */
 function OnlineConn(peer){
@@ -35327,6 +35350,7 @@ OnlineConn.prototype.send = function(obj){
 OnlineConn.prototype._emitOpen = function(){
   if (this.open || this.closed) return;
   this.open = true;
+  if (this.peer._onConnOpen) this.peer._onConnOpen();
   var queue = this.sendQueue;
   this.sendQueue = [];
   var self = this;
@@ -35424,16 +35448,39 @@ function OnlinePeer(id, opts){
   this.relayRepeatTimer = null;
   this.relayDownTimer = null;
   this.busySentAt = {};
-  this.diag = { hostFound:false, ice:'new', peerJsError:null };
+  this.diag = { hostFound:false, ice:'new', peerJsError:null,
+                presenceSeen:false, joinSeen:false,
+                welcomeSeen:false, sigError:null };
+  /* 443シグナリング中継（PeerJSサーバーへの別ID接続）。
+     ホストはコードから決まるIDで待ち、ゲストはランダムIDから
+     ホストIDへjoinを送る。MQTTが全滅しても443で発見できる */
+  this.sigWs = null;
+  this.sigReady = false;
+  this.everSigReady = false;
+  this.sigId = this.role === 'host'
+    ? 'hiyo-tetris-sig-' + this.code
+    : 'hiyo-tetris-sigg-' + this.sid;
+  this.sigDst = null; /* ゲスト: ホストのsig ID / ホスト: 学んだゲストID */
+  this.sigRetryMs = 1500;
+  this.sigTimer = null;
+  this.mqttSeen = false; /* 相手からMQTT経由で届いたか */
+  this.sigSeen = false;  /* 相手から443中継経由で届いたか */
+  this.presenceTimer = null;
+  this.lastPresenceAt = 0;
+  this.lastJoinAt = 0;
+  this.lastSigSnapAt = 0;
   var self = this;
   if (this.role === 'host'){
     this._startMqtt();
+    this._startSig();
+    this._startPresence();
     this._startPeerJs();
     this.watchdog = onlineTimer(function(){
       if (!self.openEmitted && !self.destroyed)
         self._emitError('network');
     }, 12000);
   } else {
+    this._startSig();
     this._startPeerJs();
     /* PeerJSが遅い／使えなくてもMQTT経路へ進めるよう、
        open は最長3.5秒で出す（接続先コードは connect で分かる） */
@@ -35488,7 +35535,7 @@ OnlinePeer.prototype._startMqtt = function(){
     link.connect();
   });
 };
-OnlinePeer.prototype._mqttState = function(){
+OnlinePeer.prototype._mqttState = function(justConnected){
   var ready = 0;
   this.links.forEach(function(l){ if (l.connected) ready++; });
   this.mqttReady = ready;
@@ -35498,6 +35545,19 @@ OnlinePeer.prototype._mqttState = function(){
     if (this.relayDownTimer){ clearTimeout(this.relayDownTimer);
       this.relayDownTimer = null; }
     if (this.role === 'host') this._emitOpen();
+    /* 新しいブローカーに繋がった直後は、定期再送を待たずに
+       presence（ホスト）／join（ゲスト）をその場で送る。
+       遅れて繋がるブローカー経由でしか相手と共通でない場合に
+       発見が定期間隔ぶん遅れないようにする */
+    if (justConnected && !(this.conn && this.conn.open)){
+      if (this.role === 'host'){
+        this.lastPresenceAt = 0;
+        this._publishPresence();
+      } else if (this.code && !this.remoteSid){
+        this.lastJoinAt = 0;
+        this._publishJoin();
+      }
+    }
     /* 中継で送っていたが直接経路が生きている場合は戻す */
     if (this.conn && this.conn.open && this.conn.transport === 'relay' &&
         this.dc && this.dc.readyState === 'open'){
@@ -35505,7 +35565,7 @@ OnlinePeer.prototype._mqttState = function(){
       this.conn.relaySend = false;
     }
   } else if (this.openEmitted && !this.destroyed &&
-             !this.peerJsReady){
+             !this.peerJsReady && !this.sigReady){
     if (!this.disconnected){
       this.disconnected = true;
       this._emit('disconnected');
@@ -35514,25 +35574,180 @@ OnlinePeer.prototype._mqttState = function(){
        少し待って切断として扱う（上位の再接続へ回す） */
     var self = this;
     if (this.conn && this.conn.open &&
-        this.conn.transport === 'relay' &&
+        this.conn.transport === 'relay' && !this.sigReady &&
         !(this.dc && this.dc.readyState === 'open') &&
         !this.relayDownTimer){
       this.relayDownTimer = onlineTimer(function(){
         self.relayDownTimer = null;
-        if (self.mqttReady === 0 && self.conn && self.conn.open &&
+        if (self.mqttReady === 0 && !self.sigReady &&
+            self.conn && self.conn.open &&
             self.conn.transport === 'relay')
           self.conn._remoteClose();
       }, 6000);
     }
   }
 };
-OnlinePeer.prototype._publishSig = function(obj, qos){
+OnlinePeer.prototype._publishSig = function(obj, qos, opts){
   if (!this.code) return;
   obj.sid = this.sid;
   obj.mid = this.sid + '-' + (++this.sigSeq);
   var payload = JSON.stringify(obj);
   var topic = this._myTopic();
-  this.links.forEach(function(l){ l.publish(topic, payload, qos); });
+  var retain = !!(opts && opts.retain);
+  this.links.forEach(function(l){
+    l.publish(topic, payload, qos, retain);
+  });
+  /* 443中継へも同じメッセージを送る（重複は受信側で除く）。
+     ただし盤面スナップショットは、MQTTと443の両方向が
+     実証済みの間はMQTTを主にし、443へは2秒に1回だけ流す
+     （シグナリングサーバーへの負荷を抑えつつ、MQTT送信側だけ
+     壊れている場合でも盤面が最低限追いつくようにする） */
+  var isSnap = obj.k === 'msg' && obj.data &&
+    obj.data.t === 'snapshot';
+  if (isSnap && this.mqttSeen && this.sigSeen &&
+      Date.now() - this.lastSigSnapAt < 2000) return;
+  if (this._sigSend(payload) && isSnap)
+    this.lastSigSnapAt = Date.now();
+};
+/* ホスト待機中の存在信号。2秒ごとに全経路へ再送し、MQTTでは
+   retainedにも残す（後から購読したゲストが即座に発見できる。
+   古いretainedは時刻で弾き、部屋を閉じるときに消す） */
+OnlinePeer.prototype._publishPresence = function(){
+  if (this.role !== 'host' || this.destroyed) return;
+  if (this.conn && this.conn.open) return;
+  var now = Date.now();
+  if (now - this.lastPresenceAt < 800) return;
+  this.lastPresenceAt = now;
+  this._publishSig({ k:'presence', ts:now,
+                     waiting:!this.remoteSid }, 1, { retain:true });
+};
+OnlinePeer.prototype._startPresence = function(){
+  if (this.role !== 'host' || this.presenceTimer) return;
+  var self = this;
+  this._publishPresence();
+  this.presenceTimer = onlineInterval(function(){
+    self._publishPresence();
+  }, 2000);
+};
+OnlinePeer.prototype._stopPresence = function(clearRetained){
+  if (this.presenceTimer){ clearInterval(this.presenceTimer);
+    this.presenceTimer = null; }
+  if (clearRetained && this.code){
+    var topic = this._myTopic();
+    this.links.forEach(function(l){
+      l.publish(topic, '', 1, true);
+    });
+  }
+};
+OnlinePeer.prototype._onConnOpen = function(){
+  this._stopPresence(true);
+};
+OnlinePeer.prototype._publishJoin = function(){
+  if (this.role !== 'guest' || this.destroyed || !this.code) return;
+  if (this.remoteSid || (this.conn && this.conn.open)) return;
+  var now = Date.now();
+  if (now - this.lastJoinAt < 800) return;
+  this.lastJoinAt = now;
+  this._publishSig({ k:'join' }, 1);
+};
+/* ---- 443シグナリング中継（PeerJSサーバーへの別ID接続） ---- */
+OnlinePeer.prototype._startSig = function(){
+  if (this.destroyed || this.sigWs) return;
+  if (typeof WebSocket === 'undefined') return;
+  var self = this;
+  var ws;
+  try {
+    ws = new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id=' +
+      encodeURIComponent(this.sigId) + '&token=' + onlineRandId());
+  } catch (e) { this._scheduleSigReconnect(); return; }
+  this.sigWs = ws;
+  ws.onmessage = function(ev){
+    var msg;
+    try { msg = JSON.parse(ev.data); } catch (e) { return; }
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'OPEN'){
+      self.sigReady = true;
+      self.everSigReady = true;
+      self.sigRetryMs = 1500;
+      self.diag.sigError = null;
+      self.disconnected = false;
+      if (self.role === 'host'){
+        self._emitOpen();
+        self.lastPresenceAt = 0;
+        self._publishPresence();
+      } else if (self.code && !self.remoteSid){
+        self.lastJoinAt = 0;
+        self._publishJoin();
+      }
+      return;
+    }
+    if (msg.type === 'ID-TAKEN'){
+      self.diag.sigError = 'id-taken';
+      return;
+    }
+    if (msg.type === 'CANDIDATE' && msg.payload &&
+        msg.payload.candidate &&
+        typeof msg.payload.candidate.candidate === 'string' &&
+        msg.payload.candidate.candidate.indexOf(
+          'candidate:hiyo ') === 0){
+      var payload = msg.payload.candidate.candidate.slice(15);
+      if (self.role === 'host'){
+        if (typeof msg.src === 'string' && msg.src)
+          self.sigDst = msg.src;
+      } else if (msg.src !== self.sigDst) {
+        return; /* 宛先ホスト以外からの信号は受けない */
+      }
+      self._mqttMessage(self._otherTopic(), payload, 'sig');
+    }
+  };
+  ws.onerror = function(){ try { ws.close(); } catch (e) {} };
+  ws.onclose = function(){
+    if (self.sigWs === ws) self.sigWs = null;
+    self.sigReady = false;
+    self._scheduleSigReconnect();
+  };
+};
+OnlinePeer.prototype._scheduleSigReconnect = function(){
+  if (this.destroyed || this.sigTimer) return;
+  var self = this;
+  var delay = this.sigRetryMs;
+  this.sigRetryMs = Math.min(15000,
+    Math.floor(this.sigRetryMs * 1.6));
+  this.sigTimer = onlineTimer(function(){
+    self.sigTimer = null;
+    self._startSig();
+  }, delay);
+};
+OnlinePeer.prototype._sigSend = function(payload){
+  if (!this.sigReady || !this.sigWs || !this.sigDst) return false;
+  if (this.sigWs.readyState !== 1) return false;
+  try {
+    this.sigWs.send(JSON.stringify({
+      type:'CANDIDATE', dst:this.sigDst,
+      payload:{ type:'data', connectionId:'hiyo-sig',
+        candidate:{ candidate:'candidate:hiyo ' + payload,
+                    sdpMid:'0', sdpMLineIndex:0 } }
+    }));
+    return true;
+  } catch (e) { return false; }
+};
+/* 接続診断の1行表示（友達パネル内のみ。盤面は覆わない） */
+OnlinePeer.prototype.diagText = function(){
+  var parts = this.links.map(function(l){
+    return l.name + (l.connected
+      ? (l.subAck ? ':接続' : ':接続(購読待ち)')
+      : ':未接続');
+  });
+  parts.push('443中継' + (this.sigReady ? ':接続'
+    : this.diag.sigError === 'id-taken' ? ':ID使用中' : ':未接続'));
+  parts.push('PeerJS' + (this.peerJsReady ? ':接続' : ':未接続'));
+  if (this.role === 'guest')
+    parts.push('ホスト信号' + (this.diag.welcomeSeen ? ':応答あり'
+      : this.diag.presenceSeen ? ':存在信号あり・応答待ち'
+      : ':なし'));
+  else
+    parts.push('入室信号' + (this.diag.joinSeen ? ':あり' : ':なし'));
+  return parts.join(' / ');
 };
 OnlinePeer.prototype._sendWrapped = function(w){
   if (this.dc && this.dc.readyState === 'open' &&
@@ -35544,20 +35759,27 @@ OnlinePeer.prototype._sendWrapped = function(w){
   }
   this._publishSig({ k:'msg', seq:w.seq, data:w.data }, 1);
 };
-OnlinePeer.prototype._mqttMessage = function(topic, payload){
+OnlinePeer.prototype._mqttMessage = function(topic, payload, via){
   if (this.destroyed || topic !== this._otherTopic()) return;
+  if (!payload) return; /* retained消去の空メッセージ */
   var msg;
   try { msg = JSON.parse(payload); } catch (e) { return; }
   if (!msg || typeof msg !== 'object' || msg.sid === this.sid) return;
+  if (via === 'sig') this.sigSeen = true;
+  else this.mqttSeen = true;
   if (msg.mid){
-    if (this.seenMsg[msg.mid]) return;
-    this.seenMsg[msg.mid] = true;
+    /* 経路ごとに1回ずつ処理する（両経路で届いたこと自体が
+       経路の実証になる。副作用は各caseで冪等にしてある） */
+    var seenKey = msg.mid + '|' + (via || 'mqtt');
+    if (this.seenMsg[seenKey]) return;
+    this.seenMsg[seenKey] = true;
     if (++this.seenCount > 4000){ this.seenMsg = {}; this.seenCount = 0; }
   }
   var self = this;
   if (this.role === 'host'){
     switch (msg.k){
       case 'join':
+        this.diag.joinSeen = true;
         if (this.remoteSid && this.remoteSid !== msg.sid){
           var now = Date.now();
           if (!this.busySentAt[msg.sid] ||
@@ -35612,11 +35834,25 @@ OnlinePeer.prototype._mqttMessage = function(topic, payload){
     }
   } else {
     switch (msg.k){
+      case 'presence': {
+        /* retainedの古い存在信号は弾く（時計のずれを考えて
+           前後5分まで許容。存在信号だけでは接続成立としない） */
+        var age = Date.now() - (Number(msg.ts) || 0);
+        if (age < -300000 || age > 300000) return;
+        if (this.remoteSid && this.remoteSid !== msg.sid) return;
+        this.diag.presenceSeen = true;
+        if (!this.remoteSid){
+          this.lastJoinAt = 0;
+          this._publishJoin();
+        }
+        break;
+      }
       case 'welcome':
         if (msg.to !== this.sid) return;
         if (this.remoteSid && this.remoteSid !== msg.sid) return;
         this.remoteSid = msg.sid;
         this.diag.hostFound = true;
+        this.diag.welcomeSeen = true;
         this._stopJoin();
         this._ensureRtcGuest();
         this._armGuestRelayTimer();
@@ -35715,7 +35951,7 @@ OnlinePeer.prototype._wireDc = function(dc){
   dc.onclose = function(){
     if (!self.conn || !self.conn.open || self.conn.closed) return;
     if (self.conn.peerJsAdopted) return;
-    if (self.mqttReady > 0 && self.remoteSid){
+    if ((self.mqttReady > 0 || self.sigReady) && self.remoteSid){
       /* 直接経路が切れても中継で対戦を続ける */
       self.conn.transport = 'relay';
       self.conn.relaySend = true;
@@ -35851,15 +36087,19 @@ OnlinePeer.prototype._stopJoin = function(){
 };
 OnlinePeer.prototype.connect = function(targetId){
   this.code = String(targetId).replace(ONLINE_PREFIX, '');
+  this.sigDst = 'hiyo-tetris-sig-' + this.code;
   if (!this.conn) this.conn = new OnlineConn(this);
   var conn = this.conn;
   this._startMqtt();
+  this._startSig();
   var self = this;
-  this._publishSig({ k:'join' }, 1);
+  this.lastJoinAt = 0;
+  this._publishJoin();
   this._stopJoin();
   this.joinTimer = onlineInterval(function(){
     if (conn.open || self.remoteSid){ self._stopJoin(); return; }
-    self._publishSig({ k:'join' }, 1);
+    self.lastJoinAt = 0;
+    self._publishJoin();
   }, 1500);
   var timeoutMs = this.opts.joinTimeoutMs || 25000;
   if (this.watchdog) clearTimeout(this.watchdog);
@@ -35868,8 +36108,11 @@ OnlinePeer.prototype.connect = function(targetId){
     if (conn.open || self.destroyed) return;
     /* 段階を区別する: どこにも届いていない／部屋が無い／
        相手は見つかったが接続が成立しない */
-    if (!self.everMqttReady && !self.everPeerJsReady)
+    if (!self.everMqttReady && !self.everPeerJsReady &&
+        !self.everSigReady)
       self._emitError('network');
+    else if (!self.diag.hostFound && self.diag.presenceSeen)
+      self._emitError('presence-no-reply');
     else if (!self.diag.hostFound)
       self._emitError('peer-unavailable');
     else
@@ -35933,7 +36176,7 @@ OnlinePeer.prototype._startPeerJs = function(){
     });
     p.on('disconnected', function(){
       self.peerJsReady = false;
-      if (self.mqttReady === 0 && self.openEmitted &&
+      if (self.mqttReady === 0 && !self.sigReady && self.openEmitted &&
           !self.destroyed && !self.disconnected){
         self.disconnected = true;
         self._emit('disconnected');
@@ -35978,7 +36221,7 @@ OnlinePeer.prototype._adoptPeerJsConn = function(c){
   });
   c.on('close', function(){
     if (!self.conn || !self.conn.peerJsAdopted) return;
-    if (self.mqttReady > 0 && self.remoteSid){
+    if ((self.mqttReady > 0 || self.sigReady) && self.remoteSid){
       self.conn.peerJsAdopted = false;
       self.conn.transport = 'relay';
       self.conn.relaySend = true;
@@ -36001,6 +36244,13 @@ OnlinePeer.prototype._connLocalClose = function(conn){
 OnlinePeer.prototype.reconnect = function(){
   if (this.destroyed) return;
   this.disconnected = false;
+  if (!this.sigReady && !this.sigWs){
+    if (this.sigTimer){ clearTimeout(this.sigTimer);
+      this.sigTimer = null; }
+    this.sigRetryMs = 1500;
+    this._startSig();
+  }
+  if (this.role === 'host') this._startPresence();
   this.links.forEach(function(l){
     if (!l.connected && !l.ws){
       if (l.reconnectTimer){ clearTimeout(l.reconnectTimer);
@@ -36018,7 +36268,15 @@ OnlinePeer.prototype.destroy = function(){
   if (this.destroyed) return;
   if (this.remoteSid)
     this._publishSig({ k:'bye', to:this.remoteSid }, 1);
+  this._stopPresence(true);
   this.destroyed = true;
+  if (this.sigTimer){ clearTimeout(this.sigTimer);
+    this.sigTimer = null; }
+  if (this.sigWs){
+    try { this.sigWs.close(); } catch (e) {}
+    this.sigWs = null;
+  }
+  this.sigReady = false;
   this._clearConnectTimers();
   if (this._guestOpenTimer){ clearTimeout(this._guestOpenTimer);
     this._guestOpenTimer = null; }
@@ -36062,36 +36320,40 @@ function friendWaitInfoText(state, elapsedSec, opts){
   var sec = Math.max(0, Math.floor(elapsedSec || 0));
   var mmss = Math.floor(sec / 60) + ':' +
     ('0' + (sec % 60)).slice(-2);
+  var diagTxt = opts.diag ? '［診断: ' + opts.diag + '］' : '';
   if (state === 'loading')
     return { warn:sec >= 15, text:'接続の準備中…（' + mmss + '）' +
       (sec >= 15
         ? '。長引く場合は通信環境を確認してキャンセルし、もう一度試してください'
-        : '') };
+        : '') + diagTxt };
   if (state === 'hosting'){
     if (sec < 30)
       return { warn:false, text:'友達の入室待ち（' + mmss +
         '）。コード' + (opts.code ? ' ' + opts.code : '') +
-        'を友達に伝えてください' };
+        'を友達に伝えてください' + diagTxt };
     if (sec < 120)
       return { warn:true, text:'友達の入室待ち（' + mmss +
         '）。まだ来ない場合は「招待文をコピー／共有」で送り直すか、' +
-        '友達がコードを入力して「コードで入る」を押したか確認してください' };
+        '友達がコードを入力して「コードで入る」を押したか確認してください' +
+        diagTxt };
     return { warn:true, text:'友達の入室待ち（' + mmss +
       '）。長く待っています。部屋は開いたままです。友達側でページを' +
       '再読み込みしてから入り直してもらうか、一度部屋を閉じて' +
-      '作り直してください' };
+      '作り直してください' + diagTxt };
   }
   if (state === 'joining'){
     if (sec < 10)
       return { warn:false, text:'部屋に接続中…（' + mmss +
-        '）。友達が部屋で待っているとすぐ始まります' };
+        '）。友達が部屋で待っているとすぐ始まります' + diagTxt };
     return { warn:true, text:'部屋に接続中…（' + mmss +
-      '）。20秒でタイムアウトします。繋がらない場合は回線環境（NAT）の' +
-      '影響のことがあるので、部屋を作る側と入る側の交代も試してください' };
+      '）。25秒でタイムアウトします。繋がらない場合は回線環境（NAT）の' +
+      '影響のことがあるので、部屋を作る側と入る側の交代も試してください' +
+      diagTxt };
   }
   if (state === 'reconnecting')
     return { warn:true, text:'再接続中（' + mmss + '経過・試行 ' +
-      Math.max(1, opts.attempts || 1) + '/8）。盤面は一時停止中です' };
+      Math.max(1, opts.attempts || 1) + '/8）。盤面は一時停止中です' +
+      diagTxt };
   if (state === 'connected'){
     var rtt = Number(opts.rtt);
     if (!isFinite(rtt) || !(rtt > 0))
@@ -36230,6 +36492,10 @@ function onlinePeerErrorText(type){
       return '部屋が見つかりません（接続用サーバーには届いて' +
         'います）。コードを確認してください' +
         '（友達が部屋を作って待っている必要があります）';
+    case 'presence-no-reply':
+      return 'ホストの存在信号は届きましたが、入室への応答が' +
+        'ありません。友達側のタブが前面で開いているか確認して' +
+        'もらい、部屋を作り直してもらってください';
     case 'unavailable-id':
       return 'そのコードは使用中です。少し待ってもう一度試してください';
     case 'webrtc':
@@ -36635,10 +36901,13 @@ function onlinePeerError(err){
     updateFriendUI();
     return;
   }
-  if (type === 'peer-unavailable'){
+  if (type === 'peer-unavailable' || type === 'presence-no-reply'){
+    var diag1 = (ONLINE.peer && ONLINE.peer.diagText)
+      ? ONLINE.peer.diagText() : '';
     onlineCleanupPeer();
     ONLINE.state = 'error';
-    onlineSetStatus(onlinePeerErrorText(type), true);
+    onlineSetStatus(onlinePeerErrorText(type) +
+      (diag1 ? '［診断: ' + diag1 + '］' : ''), true);
     updateFriendUI();
     return;
   }
@@ -36649,9 +36918,12 @@ function onlinePeerError(err){
       '）。対戦接続の維持を試みています', true);
     return;
   }
+  var diag2 = (ONLINE.peer && ONLINE.peer.diagText)
+    ? ONLINE.peer.diagText() : '';
   onlineCleanupPeer();
   ONLINE.state = 'error';
-  onlineSetStatus(onlinePeerErrorText(type), true);
+  onlineSetStatus(onlinePeerErrorText(type) +
+    (diag2 ? '［診断: ' + diag2 + '］' : ''), true);
   updateFriendUI();
 }
 function onlineSetupPeerEvents(peer){
@@ -46707,7 +46979,9 @@ if (typeof module !== 'undefined' && module.exports){
     getStats:function(){ return MATCH_STATS; },
     sanitizeAudio:sanitizeAudio, getAudio:function(){ return AUDIO; },
     playSe:playSe, drawGauge:drawGauge, drawSoloPanel:drawSoloPanel,
-    ONLINE:ONLINE, onlineCreateRoom:onlineCreateRoom,
+    ONLINE:ONLINE, OnlinePeer:OnlinePeer, MqttLink:MqttLink,
+    onlineBrokerName:onlineBrokerName,
+    onlineCreateRoom:onlineCreateRoom,
     onlineJoinRoom:onlineJoinRoom, onlineDisconnect:onlineDisconnect,
     onlineBackToAI:onlineBackToAI,
     onlineRequestRematch:onlineRequestRematch,
