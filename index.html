@@ -838,14 +838,19 @@
   html[data-theme="techmino"] #stampTrayQuick { border-top-color: #24348f; }
   html[data-theme="techmino"] #stampTray #stampTrayQuick button {
     background: #0b2a4a; color: #6ee7ff; border-color: #1d6f8a; }
-  /* 実況ログ: 相手ミニ盤面と反対側（左右反転配置では左側）に直近の
-     イベントを流す。seed・ハンデ・カスタム・設定変更ありの隅表示
-     （ステージ上部13%まで）と重ならないよう15%から始める。
-     タップは透過し、盤面・ボタン操作を邪魔しない */
+  /* 実況ログ: 相手ミニ盤面と反対側（左右反転配置では左側）の
+     空き帯だけに流す。seed等の隅表示（上部13%まで）の下から、
+     回転クラスタ上段ボタン（180度ボタン上端は最悪でも約42%）の
+     上までに高さを切り、複数行でもボタン・盤面（NEXT列含む）へ
+     被らない。幅・高さはcastLayoutBoxが実ジオメトリ（盤面ブロック
+     端・ボタン位置）からさらに詰める。入りきらない古い行は
+     castRenderが落とす。タップは透過する */
   #castLog {
     position: absolute; z-index: 32; top: 14.5%; right: 8px;
-    width: min(320px, 32%); pointer-events: none;
+    width: min(320px, 31%); height: 25.5%;
+    pointer-events: none; overflow: hidden;
     display: flex; flex-direction: column; gap: 4px;
+    justify-content: flex-end;
     font-size: clamp(11px, 1.55cqw, 15px); line-height: 1.35;
   }
   html[data-vk="mirrored"] #castLog { right: auto; left: 8px; }
@@ -855,7 +860,7 @@
      被らず、古い行は帯の外へ押し出されて消える。メニューを
      開いている間はツールバーと重なるため隠す。 */
   body.fit-mode #castLog {
-    top: 12%; height: 29%; width: min(300px, 30.5%);
+    top: 12%; height: 28%; width: min(300px, 30.5%);
     justify-content: flex-end; overflow: hidden; gap: 3px;
     font-size: clamp(10px, 1.28cqw, 12.5px); line-height: 1.25;
   }
@@ -869,6 +874,7 @@
     visibility: hidden;
   }
   #castLog .castLine {
+    flex: none;
     background: rgba(13,16,23,0.88); color: #e8ecf4;
     border: 1px solid rgba(147,160,186,0.55); border-radius: 8px;
     padding: 3px 9px; white-space: normal; overflow-wrap: anywhere;
@@ -968,11 +974,11 @@
   /* 実況文字サイズ（小／標準／大。回転フィット表示でも帯に収める） */
   #castLog.castSizeS { font-size: clamp(10px, 1.3cqw, 13px); }
   #castLog.castSizeL {
-    font-size: clamp(13px, 1.9cqw, 18px); width: min(360px, 36%); }
+    font-size: clamp(13px, 1.9cqw, 18px); width: min(360px, 31%); }
   body.fit-mode #castLog.castSizeS {
     font-size: clamp(9px, 1.1cqw, 11px); }
   body.fit-mode #castLog.castSizeL {
-    font-size: clamp(11px, 1.45cqw, 14px); width: min(320px, 32%); }
+    font-size: clamp(11px, 1.45cqw, 14px); width: min(320px, 30.5%); }
   html[data-theme="light"] #castLog .castLine {
     background: rgba(255,255,255,0.88); color: #1c2434;
     border-color: rgba(90,106,134,0.55); text-shadow: none;
@@ -3312,7 +3318,8 @@
       <option value="low">低空ドリル（30手・高さ6以下維持）</option>
     </select>
     <span id="drillNote" role="status"></span><button id="btnDrillNext" type="button" hidden
-      title="ドリル終了後の提案（再挑戦／次のドリル）をそのまま開始します"></button></span>
+      title="ドリル終了後の提案（再挑戦／次のドリル）をそのまま開始します"></button><button id="btnDrillBackVs" type="button"
+      title="練習ドリルをやめて、通常のAI対戦をカウントダウンから始めます">AI対戦に戻る</button></span>
   <span class="grp" id="openerGrp" hidden><label for="openerSel">オープナー</label>
     <select id="openerSel" title="オープナー練習のテンプレート（次の再戦から反映。盤面に骨格テンプレ、次にやることと今のミノのおすすめ置き場が表示され、左右反転も判定します。おすすめ順はTSS→開幕テトリス→TKI→DT砲→パフェ。種類ごとに成功率・ベスト・連勝を記録します）">
       <option value="tki" selected>TKI（開幕TSD）</option>
@@ -4043,6 +4050,8 @@
         <li><b>一人用モード:</b> メニューの「モード」で「40ライン」（40ライン消去までのタイム）、
         「2分アタック」（120秒で攻撃量を競う）、「掘り練習（10段）」（おじゃま10段を
         掘り切るまでのタイム）、「オープナー練習」、「練習ドリル」に切り替えられます（次の再戦から反映）。
+        ドリル中はドリル欄の「AI対戦に戻る」、ドリル終了後は終了画面の
+        「AI対戦に戻る」で通常のAI対戦へすぐ戻れます。
         ドリルは短時間の目標制で、掘り（6段を60秒以内）／TSD（スロット盤面で
         Tスピンダブル2回・90秒以内。成功・18手無成功で盤面が組み直されます）／
         テトリス（井戸盤面でテトリス2回・90秒以内。成功・18手無成功で組み直し）／
@@ -24337,7 +24346,10 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
   if (p.cur && !p.dead){
     var gy2 = ghostYBoard(p.board, p.cur);
     /* 43周目: 接地中（ゴースト＝現在位置）はゴーストを重ねない。
-       薄い影が操作ミノに重なって色が濁り、接地したことが分かりにくかった */
+       薄い影が操作ミノに重なって色が濁り、接地したことが分かりにくかった。
+       着地位置はゴースト（灰色表示）だけで示し、操作中ミノから
+       ゴーストへ伸びる縦の点線（列ガイド）は描かない。全表示
+       （自分・相手・観戦・棋譜再生・練習）はこの描画を共用する */
     if (SETTINGS.ghost && gy2 > p.cur.y){
       var ghostColor = SETTINGS.ghostType === 'gray' ? '#8a93a6' : colorFor(p.cur.type);
       var ghostCells = ROTS[p.cur.type][p.cur.rot];
@@ -27608,6 +27620,41 @@ function castSpeak(kind, who, text){
   return speakCastText(castSpeechText(who, text), false);
 }
 function castTime(frame){ return formatFrames(frame || 0, false); }
+/* 実況の置き場所を実ジオメトリから決める。横は自分の盤面ブロック
+   （HOLD/NEXT列含む）の外側だけ、縦はseed等の隅表示の下から
+   実況側クラスタの最上段ボタンの上端まで。カスタムボタン配置や
+   NEXT位置変更、狭いアスペクトでも盤面・ボタンに被らないよう、
+   CSSの上限からさらに詰める（割合はステージ基準） */
+function castLayoutBox(fitCast){
+  if (typeof STAGE_W === 'undefined' || !(STAGE_W > 0) ||
+      typeof OWN === 'undefined' || !OWN) return null;
+  var mirrored = typeof OPP !== 'undefined' && OPP && OPP.mirrored;
+  var topFrac = fitCast ? 0.12 : 0.145;
+  var maxWFrac = fitCast ? 0.305 : 0.31;
+  var availFrac = mirrored
+    ? (OWN.blockLeft - 18) / STAGE_W
+    : (STAGE_W - OWN.blockRight - 18) / STAGE_W;
+  var wFrac = Math.max(0.14, Math.min(maxWFrac, availFrac));
+  var x0 = mirrored ? 8 / STAGE_W : 1 - wFrac - 8 / STAGE_W;
+  var x1 = x0 + wFrac;
+  /* 180度ボタン上端の最悪値（アスペクト2.1667で約42.4%）より
+     上に置く。実ボタン（カスタム配置含む）がもっと上まで来て
+     いたら、その上端に合わせて帯を縮める */
+  var bottomFrac = 0.405;
+  if (typeof currentVK === 'function'){
+    currentVK().forEach(function(b){
+      if (!b || !isFinite(b.x) || !isFinite(b.y) || !isFinite(b.r))
+        return;
+      if (b.x + b.r <= x0 * STAGE_W || b.x - b.r >= x1 * STAGE_W)
+        return;
+      var btnTop = (b.y - b.r) / STAGE_H;
+      if (btnTop > topFrac + 0.04 && btnTop - 0.012 < bottomFrac)
+        bottomFrac = btnTop - 0.012;
+    });
+  }
+  return { top:topFrac, width:wFrac,
+           height:Math.max(0.07, bottomFrac - topFrac) };
+}
 function castRender(){
   if (typeof document === 'undefined') return;
   var el = document.getElementById('castLog');
@@ -27621,6 +27668,15 @@ function castRender(){
      117周目: 自分側のみ／相手側のみも同じ判定で絞る */
   var fitCast = document.body &&
     document.body.classList.contains('fit-mode');
+  var castBox = castLayoutBox(fitCast);
+  if (castBox){
+    var castPxCap = CAST.size === 'large' ? 360
+      : fitCast ? 300 : 320;
+    el.style.top = (castBox.top * 100) + '%';
+    el.style.height = (castBox.height * 100) + '%';
+    el.style.width = 'min(' + castPxCap + 'px,' +
+      (castBox.width * 100) + '%)';
+  }
   var srcLines = CAST.lines.filter(function(line){
     return castLineVisible(line, CAST.filter); });
   var show = srcLines.slice(fitCast ? -3 : -6);
@@ -27662,6 +27718,21 @@ function castRender(){
       (line.who ? '、' + line.who : '') + '、' + line.text);
     el.appendChild(div);
   });
+  /* 帯に入りきらない古い行は落とす（最新行は必ず残す）。
+     履歴パネルには全行残るので、ここで消しても見直せる */
+  if (el.clientHeight > 0){
+    var castGap = fitCast ? 3 : 4;
+    function castTotalH(){
+      var total = 0;
+      for (var ci = 0; ci < el.childNodes.length; ci++)
+        total += (el.childNodes[ci].offsetHeight || 0) +
+          (ci ? castGap : 0);
+      return total;
+    }
+    while (el.childNodes.length > 1 &&
+           castTotalH() > el.clientHeight + 1)
+      el.removeChild(el.firstChild);
+  }
   castHistoryRender(); /* 141周目: 履歴パネルが開いていれば追従 */
 }
 /* 141周目: 実況履歴（直近60行の見直し）。表示・コピーとも
@@ -36198,8 +36269,6 @@ function initDOM(){
     var prevFitMode = fitMode;
     fitMode = rotated || vh <= 560;
     document.body.classList.toggle('fit-mode', fitMode);
-    if (fitMode !== prevFitMode && typeof castRender === 'function')
-      castRender(); /* 実況の表示行数（回転時3行）を追従させる */
     document.body.classList.toggle('rotated', rotated);
     if (fitMode){
       rootEl.style.position = 'fixed';
@@ -36234,6 +36303,16 @@ function initDOM(){
        （レターボックスや中央寄せのずれを作らない）。 */
     var availW = wrapEl.clientWidth, availH = wrapEl.clientHeight;
     computeLayout(availW, availH, fitMode);
+    /* 実況の帯（表示行数・幅・高さ）を新しいジオメトリへ追従。
+       ジオメトリが変わったときだけDOMを作り直す */
+    var castGeomKey = fitMode + '|' + STAGE_W + '|' +
+      (OWN ? Math.round(OWN.blockLeft) + ',' +
+             Math.round(OWN.blockRight) : '') + '|' +
+      (OPP && OPP.mirrored ? 'm' : 'd');
+    if (castGeomKey !== applyViewport._castGeomKey){
+      applyViewport._castGeomKey = castGeomKey;
+      if (typeof castRender === 'function') castRender();
+    }
     if (fitMode && availW > 0 && availH > 0){
       canvas.style.width = availW + 'px';
       canvas.style.height = availH + 'px';
@@ -36419,7 +36498,10 @@ function initDOM(){
           : ONLINE.rematchRemote ? '↺ 再戦する（相手が希望中）' : '↺ 再戦する';
     } else {
       overBtnNewSeed.hidden = false;
-      overBtnBackAI.hidden = true;
+      /* 一人用（ドリル等）の終了画面からも通常AI対戦へ戻れるよう、
+         友達対戦用の戻るボタンを一人用でも出す */
+      overBtnBackAI.hidden = !match.solo;
+      if (match.solo) overBtnBackAI.textContent = 'AI対戦に戻る';
       overBtnRestart.hidden = false;
       var labels = restartLabels();
       overBtnRestart.textContent = labels[0];
@@ -36471,7 +36553,23 @@ function initDOM(){
     if (overOverlay.classList.contains('arming')) return;
     overBtnBackAI.blur();
     closeMenu();
-    onlineBackToAI();
+    if (match && match.online){ onlineBackToAI(); return; }
+    /* 一人用（ドリル等）から通常AI対戦へ。モード選択のchange配線を
+       通して保存・同期し、勝ち上がりが残っていたら終了してから
+       新しいseedでカウントダウン開始する */
+    var modeSelBack = document.getElementById('modeSel');
+    if (modeSelBack){
+      modeSelBack.value = 'vs';
+      modeSelBack.dispatchEvent(new Event('change',
+        { bubbles:true }));
+    } else {
+      currentMode = 'vs';
+      saveMode();
+      syncSpectateUI();
+    }
+    stopTournament();
+    restart(Math.floor(Math.random() * 1000000000),
+      { clearPractice:true });
   });
   /* ツールバーの展開パネル（友達・プリセット・棋譜・遊び方）は
      一度に1つだけ開く（メニューが長く伸びないように） */
@@ -40017,6 +40115,43 @@ function initDOM(){
       }
       setStatus('次の一手「' + DRILL_KINDS[kind].name +
         '」を開始しました（' + DRILL_KINDS[kind].goalText + '）');
+    });
+  /* ドリル中でも通常AI対戦へ戻れるボタン。モード変更は「次の再戦
+     から」だけだと戻り方が分かりにくかったため、モードをAI対戦へ
+     切り替えてそのままカウントダウンから開始する */
+  var btnDrillBackVs = document.getElementById('btnDrillBackVs');
+  if (btnDrillBackVs)
+    btnDrillBackVs.addEventListener('click', function(){
+      btnDrillBackVs.blur();
+      if (typeof VK_EDIT !== 'undefined' && VK_EDIT){
+        setStatus('ボタン編集中はAI対戦に戻れません' +
+          '（編集を完了してから）');
+        return;
+      }
+      if (REPLAY_PLAYBACK){
+        setStatus('棋譜再生中はAI対戦に戻れません' +
+          '（再生を終了してから）');
+        return;
+      }
+      if (onlineBusyForLocalStart()){
+        setStatus('友達対戦の接続・対戦中はAI対戦に戻れません' +
+          '（切断してから）');
+        return;
+      }
+      var modeSelBack2 = document.getElementById('modeSel');
+      if (modeSelBack2){
+        modeSelBack2.value = 'vs';
+        modeSelBack2.dispatchEvent(new Event('change',
+          { bubbles:true }));
+      } else {
+        currentMode = 'vs';
+        saveMode();
+        syncSpectateUI();
+      }
+      stopTournament();
+      closeMenu();
+      restart(Math.floor(Math.random() * 1000000000),
+        { clearPractice:true });
     });
   var persEl = document.getElementById('aiPersonality');
   if (persEl){
