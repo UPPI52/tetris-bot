@@ -3469,9 +3469,9 @@
     </select></span>
   <span class="grp"><label for="ftSel">先勝</label>
     <select id="ftSel" title="先勝制（なし/FT2/FT3/FT5）。スコアは再戦をまたいで数え、先に到達した側が制覇。次の再戦から反映され、スコアはリセットされます。友達対戦ではホスト設定に揃います">
-      <option value="0">なし</option>
+      <option value="0" selected>なし</option>
       <option value="2">FT2</option>
-      <option value="3" selected>FT3</option>
+      <option value="3">FT3</option>
       <option value="5">FT5</option>
     </select></span>
   <span class="grp"><span id="seriesScore" role="status" aria-label="先勝制スコア" hidden></span></span>
@@ -4250,7 +4250,7 @@
         <li><b>勝率推移:</b> AI対戦・友達対戦の終了画面に、対戦中の勝率の
         推移グラフが表示されます（上=あなた有利、下=相手有利。振れ幅が
         大きい試合では決着前の最高・最低勝率の位置にも印と%が付きます）。</li>
-        <li><b>先勝制:</b> メニューの「先勝」でなし／FT2／FT3／FT5（初期FT3）を選べます。
+        <li><b>先勝制:</b> メニューの「先勝」でなし／FT2／FT3／FT5（初期は「なし」）を選べます。
         スコアは勝率バー中央とメニューに大きく表示され（勝ち星は●○のピップ表示、
         どちらがリード／あと何勝か・第何戦か、両者マッチポイントの最終戦かどうかも
         名前つきで出ます。2連勝以上は「○○2連勝中」も付きます。
@@ -4738,7 +4738,7 @@
       <option value="5">Lv5 全力</option>
       <option value="6">Lv6 最強</option>
     </select>
-    <span id="welcomeLevelNote">先勝FT3・同じミノ順で対戦</span>
+    <span id="welcomeLevelNote">先勝なし・同じミノ順で対戦</span>
   </div>
   <p class="welcomeKeys"><b>操作:</b> タッチは左クラスタ＝移動・ドロップ、
   右クラスタ＝ホールド・回転。<span class="welcomeKeysKb">キーボードは
@@ -9726,7 +9726,7 @@ function refreshAiGuide(){
 
 /* ================= 先勝制（FT2/FT3/FT5）＋設定プリセット =================
    先勝制: スコアは再戦をまたいで数え、先にFT数へ到達した側が制覇。
-   次の再戦でスコアはリセットされる。初期値はFT3（「なし」で単発）。
+   次の再戦でスコアはリセットされる。初期値は「なし」（単発）。
    現在の対戦のスコアはmatch.seriesにスナップショットし、勝敗確定
    （onMatchEnd）で1回だけ加算する。友達対戦ではホストの先勝数と
    スコアを start / over メッセージで同期し、ゲストはそれに揃える
@@ -9741,7 +9741,7 @@ function sanitizeFT(v){
   v = parseInt(v, 10);
   return (v === 2 || v === 3 || v === 5) ? v : 0;
 }
-var FT_TARGET = 3;
+var FT_TARGET = 0;
 try {
   var savedFT = TB_STORE.getItem('tetorisubot-ft-v1');
   if (savedFT !== null) FT_TARGET = sanitizeFT(savedFT);
@@ -10356,10 +10356,10 @@ var BUILTIN_PRESETS = [
     autoAdjust:'both', ft:3,
     handicap:{ cut:25, speed:80, garbage:0, atk:0 } } },
   { id:'standard', label:'標準対戦', tag:'標準',
-    desc:'Lv3・FT3・自動調整OFFの基準。いつもの対戦はこれ',
+    desc:'Lv3・先勝なし・自動調整OFFの基準。いつもの対戦はこれ',
     preset:{
     name:'標準対戦', rule:'techmino', mode:'vs', aiLevel:3,
-    autoAdjust:'off', ft:3,
+    autoAdjust:'off', ft:0,
     handicap:{ cut:0, speed:100, garbage:0, atk:0 } } },
   { id:'ppt2', label:'ぷよテト2標準', tag:'標準',
     desc:'ぷよテト2準拠Lv3。ARE6・ロック30fのガイドライン感',
@@ -38502,9 +38502,8 @@ function initDOM(){
       : '—';
     var extraRows = [['seed', seedText], ['操作', handlingText]];
     function pmChanged(label, value){
-      /* 122周目監査: 先勝の初期値はFT3。FT3を「変更あり」と
-         出していたため、初期状態でも変更チップが消えなかった */
-      if (label === '先勝') return !/^FT3($|（)/.test(value);
+      /* 先勝の初期値は「なし」。FTを選んだときだけ変更あり */
+      if (label === '先勝') return value.indexOf('なし') !== 0;
       if (label === 'ハンデ') return value.indexOf('なし') !== 0;
       if (label === 'ハンデ自動調整') return value.indexOf('OFF') !== 0;
       if (label === 'カスタム')
@@ -43660,7 +43659,8 @@ function initDOM(){
           ? '友達対戦ではAIレベルは使いません'
           : welcomeMode === 'practice'
             ? '練習ではAIレベルは使いません'
-            : '先勝FT3・同じミノ順で対戦';
+            : (FT_TARGET ? '先勝FT' + FT_TARGET : '先勝なし') +
+              '・同じミノ順で対戦';
   }
   syncWelcomeModeBtns();
   [['welcomeModeVs','vs'], ['welcomeModeFriend','friend'],
