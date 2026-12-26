@@ -8641,6 +8641,15 @@ function applyAiChangeToMatch(m, side, kind, value, opts){
 }
 function syncSpectateUI(){
   if (typeof document === 'undefined') return;
+  /* モード表示は常にcurrentModeへ一致させる（メインメニュー・
+     プリセット・棋譜読込など、modeSelのchangeを通らない経路で
+     currentModeだけ変わっても、設定画面のモード欄・クイック欄・
+     観戦欄が古い表示のまま残らないようにする） */
+  var modeElSync = document.getElementById('modeSel');
+  if (modeElSync && modeElSync.value !== currentMode)
+    modeElSync.value = currentMode;
+  if (typeof window !== 'undefined' && window.__syncQuickMatch)
+    window.__syncQuickMatch();
   var online = typeof match !== 'undefined' && match && match.online;
   var replay = typeof REPLAY_PLAYBACK !== 'undefined' && REPLAY_PLAYBACK;
   var show = !online && (currentMode === 'aivs' ||
@@ -19269,6 +19278,14 @@ function applyOpponentSnapshot(match, msg){
     }
     if (boardChanged) p.boardVersion = (p.boardVersion || 0) + 1;
   }
+  /* 友達対戦の相手盤面を連続的に動かすため、前回スナップショットの
+     操作ミノ位置と受信時刻を控える（drawBoardCellsで補間する。
+     同じミノ＝pieces数が同じときだけ補間し、ロック・出現・
+     ホールドをまたぐジャンプは補間しない） */
+  var prevSnapCur = p.cur ? { type:p.cur.type, x:p.cur.x,
+                              y:p.cur.y, rot:p.cur.rot } : null;
+  var prevSnapAt = p.snapCurAt || 0;
+  var prevSnapPieces = p.snapPieces;
   if (msg.cur && TYPES.indexOf(msg.cur.type) >= 0 &&
       isFinite(msg.cur.x) && isFinite(msg.cur.y)){
     p.cur = { type:msg.cur.type,
@@ -19280,6 +19297,17 @@ function applyOpponentSnapshot(match, msg){
   } else {
     p.cur = null;
   }
+  p.snapPrevCur = (prevSnapCur && p.cur &&
+      prevSnapPieces === (msg.pieces | 0) &&
+      prevSnapCur.type === p.cur.type &&
+      prevSnapCur.rot === p.cur.rot &&
+      Math.abs(p.cur.x - prevSnapCur.x) <= 6 &&
+      Math.abs(p.cur.y - prevSnapCur.y) <= 20)
+    ? prevSnapCur : null;
+  p.snapPrevAt = prevSnapAt;
+  p.snapCurAt = (typeof performance !== 'undefined' &&
+                 performance.now) ? performance.now() : Date.now();
+  p.snapPieces = msg.pieces | 0;
   p.hold = TYPES.indexOf(msg.hold) >= 0 ? msg.hold : null;
   /* 136周目監査: canHoldとholdLeftが食い違う壊れた／不正な
      スナップショットでは残数を正とする（枠の明暗と135周目の
@@ -24524,18 +24552,37 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
       ctx.restore();
     }
   }
-  if (p.cur && !p.dead){
-    var gy2 = ghostYBoard(p.board, p.cur);
+  /* 相手盤面で落下中ミノを連続表示する: AIの手間隔（低レベル・
+     AI速度低下時）はロック後の出現待ちで調整するため、その間は
+     curが無く相手盤面にミノが見えず、底に配置済みとして瞬間的に
+     現れる見え方だった。出現待ちの間は次ミノ（queue先頭＝実際に
+     出現するミノ）を出現位置にゴースト付きで描き、出現と同時に
+     そのまま操作が始まる見え方にする。描画のみで物理・手間隔・
+     ppsは不変。友達対戦の相手もスナップショットのqueueで同じ
+     表示になる。自分の盤面（isAIでない側）は従来どおり出さない */
+  var dispCur = p.cur, previewCur = false;
+  if (!dispCur && !p.dead && p.isAI && match && !match.solo &&
+      !match.over && match.frame > 0 && match.countdown <= 0 &&
+      p.queue && TYPES.indexOf(p.queue[0]) >= 0){
+    var pvType = p.queue[0];
+    var pvY = SPAWN_Y[pvType];
+    while (collideBoard(p.board, pvType, 0, SPAWN_X[pvType], pvY) &&
+           pvY > SPAWN_Y[pvType] - 4) pvY--;
+    dispCur = { type:pvType, x:SPAWN_X[pvType], y:pvY, rot:0 };
+    previewCur = true;
+  }
+  if (dispCur && !p.dead){
+    var gy2 = ghostYBoard(p.board, dispCur);
     /* 43周目: 接地中（ゴースト＝現在位置）はゴーストを重ねない。
        薄い影が操作ミノに重なって色が濁り、接地したことが分かりにくかった。
        着地位置はゴースト（灰色表示）だけで示し、操作中ミノから
        ゴーストへ伸びる縦の点線（列ガイド）は描かない。全表示
        （自分・相手・観戦・棋譜再生・練習）はこの描画を共用する */
-    if (SETTINGS.ghost && gy2 > p.cur.y){
-      var ghostColor = SETTINGS.ghostType === 'gray' ? '#8a93a6' : colorFor(p.cur.type);
-      var ghostCells = ROTS[p.cur.type][p.cur.rot];
+    if (SETTINGS.ghost && gy2 > dispCur.y){
+      var ghostColor = SETTINGS.ghostType === 'gray' ? '#8a93a6' : colorFor(dispCur.type);
+      var ghostCells = ROTS[dispCur.type][dispCur.rot];
       ghostCells.forEach(function(c){
-        drawCell(ctx, bx+(p.cur.x+c[0])*cell, by+(gy2+c[1]-topVis)*cell,
+        drawCell(ctx, bx+(dispCur.x+c[0])*cell, by+(gy2+c[1]-topVis)*cell,
                  cell, ghostColor, true, null, true);
       });
       /* 87周目: ゴーストの輪郭は外周だけ。着地する形を1つの
@@ -24547,7 +24594,7 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
         ctx.strokeStyle = ghostColor;
         ctx.lineWidth = Math.max(1.8, cell / 12);
         drawPieceOutline(ctx, ghostCells,
-          bx + p.cur.x * cell, by + (gy2 - topVis) * cell, cell,
+          bx + dispCur.x * cell, by + (gy2 - topVis) * cell, cell,
           cell >= 24 ? 2 : 1);
         ctx.restore();
       }
@@ -24555,38 +24602,54 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
     /* 前フレーム位置から現在位置へ補間して描く（同一ミノ・同一回転のときだけ。
        出現／ホールド／回転はそのままの位置に出す）。1フレームで複数マス
        動いた場合は中間位置にも薄い残像を置いて軌跡を見せる。 */
-    var dispX = p.cur.x, dispY = p.cur.y, prev = p.prevCur;
-    if (prev && prev.type === p.cur.type && prev.rot === p.cur.rot &&
+    var dispX = dispCur.x, dispY = dispCur.y, prev = p.prevCur;
+    if (!previewCur && prev && prev.type === dispCur.type &&
+        prev.rot === dispCur.rot &&
         prev.spawnFrame === p.spawnFrame){
       var alpha = Math.max(0, Math.min(1, renderAlpha));
-      dispX = prev.x + (p.cur.x - prev.x) * alpha;
-      dispY = prev.y + (p.cur.y - prev.y) * alpha;
-      var dist = Math.max(Math.abs(p.cur.x - prev.x),
-                          Math.abs(p.cur.y - prev.y));
+      dispX = prev.x + (dispCur.x - prev.x) * alpha;
+      dispY = prev.y + (dispCur.y - prev.y) * alpha;
+      var dist = Math.max(Math.abs(dispCur.x - prev.x),
+                          Math.abs(dispCur.y - prev.y));
       if (dist > 1){
         var steps = Math.min(6, Math.floor(dist));
         for (var si = 1; si < steps; si++){
           var f = si / steps;
           ctx.globalAlpha = 0.16 * f;
-          ctx.fillStyle = colorFor(p.cur.type);
-          ROTS[p.cur.type][p.cur.rot].forEach(function(c){
-            ctx.fillRect(bx + (prev.x + (p.cur.x - prev.x) * f + c[0]) * cell + 2,
-                         by + (prev.y + (p.cur.y - prev.y) * f + c[1] - topVis) * cell + 2,
+          ctx.fillStyle = colorFor(dispCur.type);
+          ROTS[dispCur.type][dispCur.rot].forEach(function(c){
+            ctx.fillRect(bx + (prev.x + (dispCur.x - prev.x) * f + c[0]) * cell + 2,
+                         by + (prev.y + (dispCur.y - prev.y) * f + c[1] - topVis) * cell + 2,
                          cell - 4, cell - 4);
           });
         }
         ctx.globalAlpha = 1;
       }
     }
-    ROTS[p.cur.type][p.cur.rot].forEach(function(c){
+    /* 友達対戦の相手盤面: スナップショットは約100ms間隔のため、
+       前回位置から今回位置へ実時間で補間して連続的に動かす
+       （補間分だけ最大で1スナップショット遅れて見える） */
+    if (!previewCur && match && match.online && p.snapPrevCur &&
+        p.snapPrevCur.type === dispCur.type &&
+        p.snapPrevCur.rot === dispCur.rot && p.snapCurAt){
+      var snapNow = (typeof performance !== 'undefined' &&
+                     performance.now) ? performance.now() : Date.now();
+      var snapSpan = Math.max(50, Math.min(200,
+        p.snapCurAt - (p.snapPrevAt || p.snapCurAt - 100)));
+      var snapAlpha = Math.max(0, Math.min(1,
+        (snapNow - p.snapCurAt) / snapSpan));
+      dispX = p.snapPrevCur.x + (dispCur.x - p.snapPrevCur.x) * snapAlpha;
+      dispY = p.snapPrevCur.y + (dispCur.y - p.snapPrevCur.y) * snapAlpha;
+    }
+    ROTS[dispCur.type][dispCur.rot].forEach(function(c){
       drawCell(ctx, bx+(dispX+c[0])*cell, by+(dispY+c[1]-topVis)*cell, cell,
-               cust.bone ? '#e8e4d8' : colorFor(p.cur.type), false, p.cur.type);
+               cust.bone ? '#e8e4d8' : colorFor(dispCur.type), false, dispCur.type);
     });
     /* 43周目: 操作中ミノに縁取りを付けて積み上がったブロックと
        区別する。接地してロック遅延が進むほど橙→赤に変わり、
        あとどれくらいで固定されるかが見える（描画のみ・物理不変） */
     var lockRatio = 0;
-    if (gy2 <= p.cur.y && p.lockTimer > 0 && match &&
+    if (!previewCur && gy2 <= dispCur.y && p.lockTimer > 0 && match &&
         !match.paused && !match.over)
       lockRatio = Math.min(1,
         p.lockTimer / Math.max(1, effectiveLockFrames(match)));
@@ -24599,7 +24662,7 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
        色の変化に気づかなくても太さで残り時間が分かる */
     ctx.lineWidth = Math.max(1.5, cell / 14) +
       lockRatio * Math.max(1, cell / 16);
-    drawPieceOutline(ctx, ROTS[p.cur.type][p.cur.rot],
+    drawPieceOutline(ctx, ROTS[dispCur.type][dispCur.rot],
       bx + dispX * cell, by + (dispY - topVis) * cell, cell,
       cell >= 24 ? 1.5 : 1);
   }
@@ -36195,7 +36258,18 @@ function initDOM(){
   /* 54周目: H/Gショートカットが開いたツールバーかどうか（後述） */
   var shortcutOpenedToolbar = false;
   var fitMode = false;
+  var prevToolbarOpen = false;
   function refreshToolbar(){
+    /* 設定画面を開く遷移で、メインメニューの未確定選択（ルール・
+       モード・レベル）を設定側へ同期する。観戦を選んだ直後に
+       設定を開いてもモード欄が「AI対戦」のままで観戦欄が出ない、
+       というずれをなくす。開いている間の再描画では同期しない
+       （設定側で変えた値を上書きしないため） */
+    if (toolbarOpen === true && prevToolbarOpen !== true &&
+        typeof welcomeOpen !== 'undefined' && welcomeOpen &&
+        window.__welcomeCommitSelection)
+      window.__welcomeCommitSelection();
+    prevToolbarOpen = toolbarOpen;
     var collapsed = toolbarOpen !== true;
     document.body.classList.toggle('toolbar-collapsed', collapsed);
     var uiHidden = document.body.classList.contains('ui-hidden');
@@ -43732,14 +43806,39 @@ function initDOM(){
     return changed;
   }
   function welcomeSetMode(mode){
-    if (currentMode === mode) return false;
-    currentMode = mode;
+    if (currentMode === mode){ syncSpectateUI(); return false; }
     var modeElW = document.getElementById('modeSel');
-    if (modeElW) modeElW.value = mode;
+    if (modeElW){
+      /* 設定画面でモードを変えたときと同じ経路を通す（保存・
+         勝ち上がり終了・クイック欄同期・観戦欄表示・反映注記） */
+      modeElW.value = mode;
+      modeElW.dispatchEvent(new Event('change', { bubbles:true }));
+      /* 棋譜再生中など本欄側で差し戻されたら未確定として扱う */
+      return currentMode === mode;
+    }
+    currentMode = mode;
     saveMode();
     syncSpectateUI();
     return true;
   }
+  /* メインメニューで選んだルール・モード・レベルを設定画面の表示へ
+     一致させる。設定画面を開いた時点で呼ばれる（refreshToolbarの
+     開く遷移）。開始ボタン経由の反映と二重になっても冪等で、
+     「前回条件ですぐ対戦」は設定画面を開かない限り従来どおり
+     メインメニューの未確定選択を適用しない */
+  window.__welcomeCommitSelection = function(){
+    if (!welcomeOpen) return;
+    welcomeApplyRuleAndLevel();
+    if (welcomeMode === 'spectate') welcomeSetMode('aivs');
+    else if (welcomeMode === 'vs') welcomeSetMode('vs');
+    else if (welcomeMode === 'practice' &&
+             !sanitizeSoloMode(currentMode))
+      /* 練習は一人用モードの総称。設定画面で観戦／AI対戦のまま
+         表示されないよう、未選択なら40ラインを初期表示にする
+         （種類は設定画面のモード欄で選び直せる） */
+      welcomeSetMode('sprint');
+    syncSpectateUI();
+  };
   function welcomeStartMatch(){
     if (!welcomeOpen) return;
     if (welcomeMode === 'friend'){
@@ -43749,7 +43848,9 @@ function initDOM(){
       return;
     }
     if (welcomeMode === 'practice'){
-      welcomeApplyRuleAndLevel();
+      /* 設定画面のモード表示を練習（一人用）に一致させてから開く */
+      if (window.__welcomeCommitSelection)
+        window.__welcomeCommitSelection();
       welcomeFromMatch = false;
       welcomeDismissOnly();
       /* 練習の種類（40ライン・ドリル等）はメニュー画面の対戦区分で選ぶ */
@@ -43805,6 +43906,10 @@ function initDOM(){
     syncCloseBtn();
   }
   function welcomeOpenPanel(panelId, toggleId){
+    /* 閉じる前に選択を設定側へ同期する（閉じた後はwelcomeOpenが
+       falseになり、refreshToolbar側の同期が発火しないため） */
+    if (window.__welcomeCommitSelection)
+      window.__welcomeCommitSelection();
     welcomeDismissOnly();
     if (document.body.classList.contains('ui-hidden')){
       uiHiddenByFs = false;
@@ -43841,6 +43946,8 @@ function initDOM(){
     function(){
       welcomeMenuBtn.blur();
       welcomeFromMatch = false;
+      if (window.__welcomeCommitSelection)
+        window.__welcomeCommitSelection();
       welcomeDismissOnly();
       if (document.body.classList.contains('ui-hidden')){
         uiHiddenByFs = false;
