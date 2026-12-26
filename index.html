@@ -3331,6 +3331,82 @@
     padding: 4px;
   }
   #reviewPanel .reviewBoardsCap { color: #93a0ba; font-size: 12px; }
+
+  /* ---- 154周目監査: 浮動ボタン・別画面・観戦設定の重なり修正 ----
+     メニュー画面では右上の「閉じて対戦に戻る」だけを出し、左下の
+     浮動×（☰）がフィルター・カード・文字に重ならないようにする。
+     振り返り・スライドショー・結果画像・メインメニュー・ボタン
+     編集中も☰を出さない（各画面の閉じる／完了が担う） */
+  body.menu-screen #btnMenu,
+  body.vk-editing #btnMenu,
+  body:has(#welcomeCard:not([hidden])) #btnMenu,
+  body:has(#reviewPanel:not([hidden])) #btnMenu,
+  body:has(#slideshowPanel:not([hidden])) #btnMenu,
+  body:has(#resultImagePanel:not([hidden])) #btnMenu {
+    display: none !important;
+  }
+  /* 別画面の背景は不透明にし、背後の「ポーズ中」等の盤面表示が
+     透けて文字に重ならないようにする（テーマ別の地色） */
+  body.menu-screen #toolbar:not(.editing) { background: #0d1017; }
+  html[data-theme="light"] body.menu-screen #toolbar:not(.editing) {
+    background: #eef1f6;
+  }
+  html[data-theme="techmino"] body.menu-screen #toolbar:not(.editing) {
+    background: #05081f;
+  }
+  html[data-theme="contrast"] body.menu-screen #toolbar:not(.editing) {
+    background: #000000;
+  }
+  html[data-theme="forest"] body.menu-screen #toolbar:not(.editing) {
+    background: #08130c;
+  }
+  html[data-theme="sunset"] body.menu-screen #toolbar:not(.editing) {
+    background: #201118;
+  }
+  html[data-theme="mono"] body.menu-screen #toolbar:not(.editing) {
+    background: #101010;
+  }
+  #stageWrap #welcomeCard { background: #0d1017; }
+  html[data-theme="light"] #stageWrap #welcomeCard {
+    background: #ffffff;
+  }
+  html[data-theme="techmino"] #stageWrap #welcomeCard {
+    background: #070b2e;
+  }
+  #stageWrap #reviewPanel { background: #0d1412; }
+  html[data-theme="light"] #stageWrap #reviewPanel {
+    background: #ffffff;
+  }
+  #stageWrap #slideshowPanel { background: #0b101c; }
+  html[data-theme="light"] #stageWrap #slideshowPanel {
+    background: #ffffff;
+  }
+  #stageWrap #resultImagePanel { background: #100d20; }
+  html[data-theme="light"] #stageWrap #resultImagePanel {
+    background: #ffffff;
+  }
+  /* 観戦設定は全幅で折り返し、ラベルが縦に折れないようにする */
+  #toolbar #spectateGrp {
+    flex: 1 1 100%; flex-wrap: wrap; max-width: 100%;
+  }
+  #toolbar .grp { flex-wrap: wrap; max-width: 100%; }
+  #toolbar .grp > label { white-space: nowrap; }
+  /* 右上の固定閉じるボタンが出ている間、別画面パネルの見出し側
+     閉じるボタンと重ならないよう見出し右側に逃げ場を作る。
+     狭い画面では右余白でなく上余白で逃がす */
+  body.close-btn-visible #reviewPanel .panelHead,
+  body.close-btn-visible #slideshowPanel .panelHead,
+  body.close-btn-visible #resultImagePanel .panelHead {
+    padding-right: 252px;
+  }
+  @media (max-width: 760px) {
+    body.close-btn-visible #reviewPanel .panelHead,
+    body.close-btn-visible #slideshowPanel .panelHead,
+    body.close-btn-visible #resultImagePanel .panelHead {
+      padding-right: 0; padding-top: 64px;
+    }
+    body.close-btn-visible #toolbar .panelHead { top: 64px; }
+  }
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -17080,11 +17156,16 @@ function finesseOnLock(match, p, cur, spin){
   f.last = { type:cur.type, used:used, optimal:optimal, waste:waste };
   return f.last;
 }
-function finesseText(f, withLast){
+function finesseText(f, withLast, totalPieces){
   if (!f || !f.pieces) return 'フィネス まだ判定なし';
   var rate = Math.round(f.perfect / f.pieces * 100);
-  var txt = 'フィネス 完璧' + rate + '%・無駄' + f.waste + '回/' +
-    f.pieces + '手';
+  /* 154周目監査: 分母は判定対象の手数（盤面上部でロックした手は
+     表の前提外で除く）。全手数と違うときは両方出して、終了画面の
+     手数表示と食い違って見えないようにする */
+  var total = Math.floor(Number(totalPieces));
+  var txt = 'フィネス 完璧' + rate + '%・無駄' + f.waste + '回/判定' +
+    f.pieces + '手' +
+    (isFinite(total) && total > f.pieces ? '（全' + total + '手）' : '');
   if (withLast && f.last)
     txt += '（直近' + f.last.type + ' ' + f.last.used + '/' +
       f.last.optimal + (f.last.waste ? ' +' + f.last.waste : ' ○') + '）';
@@ -23058,7 +23139,11 @@ function computeLayout(availW, availH, fit){
      盤面幅=長辺の約21.5%（1560基準）で、通常の横画面・回転表示
      （アスペクト1.6以上）ではクラスタの間に収まる。極端に狭い
      アスペクトでは高さを優先し、半透明ボタンが端に重なる。 */
-  var cell = Math.min(STAGE_H * 0.93 / VIS, STAGE_W * 0.36 / W);
+  /* 154周目監査: 出現直後の最上段（盤面上端の1段上）が勝率／
+     勢いバーとその下の目盛り文字に切れないよう、バー下端
+     （約44px）＋出現行1段分を確保してからセルを決める */
+  var cell = Math.min((STAGE_H - 52) / (VIS + 1),
+                      STAGE_W * 0.36 / W);
   var bw = cell * W, bh = cell * VIS;
   var bx = (STAGE_W - bw) / 2;
   var by = STAGE_H - bh - 8;
@@ -23086,7 +23171,7 @@ function computeLayout(availW, availH, fit){
      （fit-modeで左上寄り）の右／左へ逃がし、盤面の下端＋統計3行が
      クラスタ上段ボタン（hard/rot180、中心fy=0.555）の上端より上に
      収まる高さにする。横にHOLD＋NEXTの細い列を付ける。 */
-  var oppBase = STAGE_W >= 1350 ? 13 : STAGE_W >= 1150 ? 11.5
+  var oppBase = STAGE_W >= 1350 ? 12.2 : STAGE_W >= 1150 ? 11.5
               : STAGE_W >= 1000 ? 10 : 9;
   oppBase = Math.min(oppBase, 280 / VIS, 190 / W);
   var oppScale = typeof DISPLAY_PREFS !== 'undefined'
@@ -23101,13 +23186,15 @@ function computeLayout(availW, availH, fit){
       ? (STAGE_W - edge0) - (OWN.blockRight + 10)
       : (OWN.blockLeft - 10) - edge0;
     var widthCap = (availOppW - 15) / (W + 3.2);
-    var heightCap = (440 - 36 - 85) / VIS;
+    var heightCap = (440 - 48 - 85) / VIS;
     oppCell = Math.min(oppCell,
                        Math.max(oppBase, Math.min(widthCap, heightCap)));
   }
   var ow = oppCell * W, oh = oppCell * VIS;
   var sideW = Math.max(34, oppCell * 3.2);
-  var oy = 36;
+  /* 154周目監査: 相手の出現行が名前・HOLD見出しに重ならない
+     よう、出現行1段分（セル約12px）だけ盤面を下げる */
+  var oy = 48;
   var blockW = 9 + ow + 6 + sideW; /* ゲージ+盤面+HOLD/NEXT列 */
   var edge = Math.max(88, 0.072 * STAGE_W + 6);
   var ox, sideX, gaugeX, blockLeft, blockRight;
@@ -24196,7 +24283,10 @@ function drawPopup(ctx, p, bx, by, bw, bh, cell, mini){
   /* 脇の空きの上部に置く。観戦で左右両方出るときは
      左AI（ミニ盤面側）を上、右AI（主盤面側）を下に積む */
   var cx = gap.x + gap.w / 2;
-  var cy = (mini ? 118 : 196) - rise;
+  /* 154周目監査: B2B・T-SPIN等のバッジがAI統計の文字に
+     重ならないよう、ミニ側は統計行より上、主盤面側（観戦の
+     右AI）は統計行より下の空きに置く */
+  var cy = (mini ? 128 : 398) - rise;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = style.bg;
@@ -25451,7 +25541,8 @@ function drawSoloPanel(ctx){
           row(openerNextMoveText(match) ||
               '黄点線を埋め、赤×は空ける', 'accent'),
           row(DISPLAY_PREFS.finesse
-              ? finesseText(match.finesse, true)
+              ? finesseText(match.finesse, true,
+            match.players[0].pieces)
               : openerGuideText(match.opener.kind), 'sub', 1),
           /* 91周目: 習得順の現在地と、記録から見た卒業／復習の提案。
              長いので別行に分け、wrapRowsの折り返しで全文読めるようにする */
@@ -26380,10 +26471,12 @@ function winRatePct(m){
 var winDisp = 50, winDispMatch = null, winDispTime = 0;
 function updateWinDisp(){
   if (!match.wr) match.wr = wrNewState();
-  var target = match.wr.prob * 100;
+  /* 154周目監査: 決着後は平滑化の遅れでバーが8%・推移グラフ
+     末尾が0%のように食い違わないよう、最終値へ即時に寄せる */
+  var target = winRatePct(match);
   var now = (typeof performance !== 'undefined'
     ? performance.now() : Date.now());
-  if (winDispMatch !== match){
+  if (winDispMatch !== match || match.over){
     winDispMatch = match; winDisp = target; winDispTime = now;
     return;
   }
@@ -27023,6 +27116,12 @@ function drawWinRateGraph(ctx, cx, topY){
   return true;
 }
 function drawVK(ctx, forImage){
+  /* 154周目監査: 観戦中はタッチボタンを出さない。左小盤面・
+     NEXT・統計・実況を覆っていたため。ポーズ・再戦は☰メニュー
+     と終了画面ボタンで操作する。ボタン編集中だけは配置確認の
+     ため従来どおり出す */
+  if (!VK_EDIT && typeof match !== 'undefined' && match &&
+      match.spectate) return;
   ctx.save();
   ctx.globalAlpha = VK_EDIT
     ? Math.max(0.85, DISPLAY_PREFS.vkAlpha || 1)
@@ -27336,69 +27435,57 @@ function drawCoach(ctx){
 }
 function render(ctx, forImage){ /* forImage: 画像保存用（ボタン・ポーズ等を写さない） */
   drawCustomBg(ctx);
-  ctx.fillStyle = themePalette().dim; ctx.font = '14px sans-serif';
   ctx.textBaseline = 'middle';
-  /* seedは相手ミニ盤面と反対側の上隅に置く（重ならない） */
-  if (OPP && OPP.mirrored){
+  /* 154周目監査: seed・ハンデ・カスタム・設定変更ありの隅表示は、
+     相手ミニ盤面と反対側の空き（自分の盤面ブロックの外側）に
+     収まるまで文字を縮める。長いハンデ表示がNEXT見出しへ
+     伸びて重なっていたため */
+  function cornerText(txt, y, bold, color){
+    if (!txt) return;
+    var mirrored = OPP && OPP.mirrored;
+    var edge = Math.max(16, 0.07 * STAGE_W);
+    var avail = mirrored
+      ? (OWN ? OWN.blockLeft - 12 : STAGE_W / 2) - edge
+      : (STAGE_W - edge) - (OWN ? OWN.blockRight + 12 : STAGE_W / 2);
+    avail = Math.max(80, avail);
+    var px = 14;
+    ctx.font = (bold ? 'bold ' : '') + px + 'px sans-serif';
+    while (px > 9.5 && ctx.measureText &&
+           ctx.measureText(txt).width > avail){
+      px -= 0.5;
+      ctx.font = (bold ? 'bold ' : '') + px + 'px sans-serif';
+    }
+    ctx.fillStyle = color;
+    ctx.textAlign = mirrored ? 'left' : 'right';
+    ctx.fillText(txt, mirrored ? edge : STAGE_W - edge, y);
     ctx.textAlign = 'left';
-    ctx.fillText((match.replayPlayback ? '▶ 棋譜再生 seed ' : 'seed ') + match.seed +
-                 (match.solo ? '' : '（同じミノ順）'),
-                 Math.max(16, 0.07*STAGE_W), 22);
-  } else {
-    ctx.textAlign = 'right';
-    ctx.fillText((match.replayPlayback ? '▶ 棋譜再生 seed ' : 'seed ') + match.seed +
-                 (match.solo ? '' : '（同じミノ順）'),
-                 STAGE_W - Math.max(16, 0.07*STAGE_W), 22);
   }
+  cornerText((match.replayPlayback ? '▶ 棋譜再生 seed ' : 'seed ') +
+    match.seed + (match.solo ? '' : '（同じミノ順）'),
+    22, false, themePalette().dim);
   if (customActive(match.custom, match.rule)){
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillStyle = themePalette().accent;
-    var custTxt = 'カスタム ' + match.custom.fieldW + '×' + match.custom.fieldH +
+    cornerText('カスタム ' + match.custom.fieldW + '×' +
+      match.custom.fieldH +
       (match.custom.eventSet !== 'X' ? ' ' + match.custom.eventSet : '') +
-      (match.custom.mission !== 'none' ? ' mission:' + match.custom.mission : '') +
+      (match.custom.mission !== 'none'
+        ? ' mission:' + match.custom.mission : '') +
       (match.custom.garbageHoleChange >= 0
         ? ' 穴変化' + match.custom.garbageHoleChange + '%' : '') +
       (match.custom.garbageDelay > 0
         ? ' 猶予' + match.custom.garbageDelay + 'f' : '') +
       (match.custom.garbageRiseLimit !== Infinity
-        ? ' 上限' + match.custom.garbageRiseLimit + '段' : '');
-    if (OPP && OPP.mirrored){
-      ctx.textAlign = 'left';
-      ctx.fillText(custTxt, Math.max(16, 0.07*STAGE_W), 70);
-    } else {
-      ctx.textAlign = 'right';
-      ctx.fillText(custTxt, STAGE_W - Math.max(16, 0.07*STAGE_W), 70);
-    }
+        ? ' 上限' + match.custom.garbageRiseLimit + '段' : ''),
+      70, true, themePalette().accent);
   }
   /* ハンデが効いている間だけ、seedの下に小さく表示する */
   var hcLabel = (match.solo || match.online || match.replayOnline ||
                  match.spectate)
     ? '' : handicapLabel(match.handicap);
-  if (hcLabel){
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillStyle = themePalette().warn;
-    if (OPP && OPP.mirrored){
-      ctx.textAlign = 'left';
-      ctx.fillText(hcLabel, Math.max(16, 0.07*STAGE_W), 46);
-    } else {
-      ctx.textAlign = 'right';
-      ctx.fillText(hcLabel, STAGE_W - Math.max(16, 0.07*STAGE_W), 46);
-    }
-  }
+  if (hcLabel) cornerText(hcLabel, 46, true, themePalette().warn);
   if (settingsPending && !match.online && !match.replayPlayback &&
-      !forImage){
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillStyle = themePalette().warn;
-    if (OPP && OPP.mirrored){
-      ctx.textAlign = 'left';
-      ctx.fillText('設定変更あり（次の再戦から反映）',
-                   Math.max(16, 0.07*STAGE_W), 94);
-    } else {
-      ctx.textAlign = 'right';
-      ctx.fillText('設定変更あり（次の再戦から反映）',
-                   STAGE_W - Math.max(16, 0.07*STAGE_W), 94);
-    }
-  }
+      !forImage)
+    cornerText('設定変更あり（次の再戦から反映）', 94, true,
+      themePalette().warn);
   drawPlayer(ctx, match.players[0], 0);
   drawPlayer(ctx, match.players[1], 1);
   drawAiExplain(ctx);
@@ -27659,7 +27746,8 @@ function render(ctx, forImage){ /* forImage: 画像保存用（ボタン・ポ�
                         ? match.opener.result +
                           (DISPLAY_PREFS.finesse ? '　' : '') : '') +
                       (DISPLAY_PREFS.finesse
-                        ? finesseText(match.finesse, false) : '') +
+                        ? finesseText(match.finesse, false,
+                        match.players[0].pieces) : '') +
                       (soloNextGoalText(match)
                         ? '　🎯 ' + soloNextGoalText(match) : ''),
           STAGE_W/2, STAGE_H/2 - 26);
@@ -27674,7 +27762,8 @@ function render(ctx, forImage){ /* forImage: 画像保存用（ボタン・ポ�
           ' / 最大' + (pb.maxRen || 0) + 'REN' +
           (pb.pcCount ? ' / パフェ' + pb.pcCount : '') +
           (DISPLAY_PREFS.finesse && !match.spectate
-            ? '　' + finesseText(match.finesse, false) : ''),
+            ? '　' + finesseText(match.finesse, false,
+                        match.players[0].pieces) : ''),
           STAGE_W/2, msgY + (showGraph ? 66 : 74));
         /* 制覇後に先勝数を変えた場合は、次に実際に始まるFTを出す
            （「なし」に変えたらFT0と出さない。友達対戦のゲストは
@@ -29421,6 +29510,16 @@ function restart(seed, opts){
     window.__closeSlideshow();
   if (typeof window !== 'undefined' && window.__closeResultImage)
     window.__closeResultImage();
+  /* 154周目監査: 新しい対戦を始めたら、友達対戦パネルの
+     「終了しました（○○中）」等の古い状態文を残さない */
+  if (typeof ONLINE !== 'undefined' && ONLINE &&
+      ONLINE.state === 'idle' && ONLINE.statusMsg &&
+      (ONLINE.statusMsg.indexOf('友達対戦を終了しました') === 0 ||
+       ONLINE.statusMsg.indexOf('に戻りました') > 0)){
+    ONLINE.statusMsg = '';
+    ONLINE.statusError = false;
+    if (typeof updateFriendUI === 'function') updateFriendUI();
+  }
   applyFieldSize();
   ensureWrWorker();
   var levelEl = typeof document!=='undefined' && document.getElementById('aiLevel');
@@ -36335,9 +36434,21 @@ function initDOM(){
   }
   function syncCloseBtn(){
     if (!closeMenuBtn) return;
-    var open = anyPanelOpen();
+    /* 154周目監査: 振り返り・スライドショー・結果画像だけが
+       開いているときは各画面の「✕ 閉じる」があるため、右上の
+       固定ボタンと二重に出さない（見出しで重なっていた）。
+       メニュー／メインメニューと重なっているときは固定ボタンが
+       対戦へ戻る入口になるので出す */
+    var rp2 = document.getElementById('reviewPanel');
+    var sp2 = document.getElementById('slideshowPanel');
+    var rip2 = document.getElementById('resultImagePanel');
+    var onlySeparate = !isMenuOpen() && !welcomeOpen &&
+      !!((rp2 && !rp2.hidden) || (sp2 && !sp2.hidden) ||
+         (rip2 && !rip2.hidden));
+    var open = anyPanelOpen() && !onlySeparate;
     closeMenuBtn.hidden = !open;
     document.body.classList.toggle('menu-open', open);
+    document.body.classList.toggle('close-btn-visible', open);
   }
   function closeAllPanels(){
     closeMenu(); /* 先にメニュー一時停止を解く（スライドショーの復帰と順序を合わせる） */
@@ -36605,6 +36716,19 @@ function initDOM(){
   }
   menuBtn.addEventListener('click', function(){
     menuBtn.blur(); /* Space（ホールド）で再クリックされないよう外す */
+    /* 154周目監査: メインメニュー表示中に☰で設定を開くと、
+       メインメニュー（前面）の裏で設定画面が開き、閉じるときに
+       メインメニューの古い選択で対戦が始まって設定側の変更
+       （レベル等）が戻る競合があった。開く前に選択を設定へ
+       同期してメインメニューを閉じる */
+    if (typeof welcomeOpen !== 'undefined' && welcomeOpen &&
+        toolbarOpen !== true){
+      if (window.__welcomeCommitSelection)
+        window.__welcomeCommitSelection();
+      welcomeFromMatch = false;
+      hideWelcomeCard();
+      if (match) match.paused = false; /* メニュー一時停止に引き継ぐ */
+    }
     if (typeof VK_EDIT !== 'undefined' && VK_EDIT){
       /* ボタン編集中は☰で編集を終えてメニュー画面へ戻る */
       if (window.__vkSetEdit) window.__vkSetEdit(false);
@@ -40238,6 +40362,10 @@ function initDOM(){
     }
     if (window.refreshAiRating) window.refreshAiRating();
     refreshAiGuide();
+    /* 154周目監査: 観戦の概要（右AIレベル）と簡易診断の
+       「現在Lv」表示も同じタイミングで合わせる */
+    syncSpectateUI();
+    if (window.refreshReportPanel) window.refreshReportPanel();
     /* 111周目: スタート案内が開いている間にメニュー（クイック含む）で
        変えたら、案内側の選択も合わせる（開始時に古い選択へ戻らない） */
     var welcomeLvEl = document.getElementById('welcomeAiLevel');
@@ -40371,6 +40499,8 @@ function initDOM(){
         setStatus('左AIレベルをLv' + SPECTATE_LEFT.level +
           'にしました（次の観戦から反映されます）');
       }
+      /* 154周目監査: 観戦の概要（左AIレベル）も合わせる */
+      syncSpectateUI();
       refreshAiGuide();
     });
   }
@@ -40495,11 +40625,23 @@ function initDOM(){
       currentMode = sanitizeMode(ev.target.value);
       ev.target.value = currentMode;
       saveMode();
+      /* 154周目監査: 友達対戦パネルの「終了しました（○○中）」が
+         モードを変えても古いモード名のまま残らないよう合わせる */
+      if (typeof ONLINE !== 'undefined' && ONLINE &&
+          ONLINE.state === 'idle' && ONLINE.statusMsg &&
+          ONLINE.statusMsg.indexOf('友達対戦を終了しました') === 0){
+        ONLINE.statusMsg = '友達対戦を終了しました（' +
+          modeLabel(currentMode) + '中）';
+        if (typeof updateFriendUI === 'function') updateFriendUI();
+      }
       var stoppedTournament = currentMode !== 'vs' &&
         stopTournament();
       syncSeriesUI();
       syncSpectateUI();
       syncRestartUI();
+      /* 154周目監査: 観戦⇔AI対戦でAI速度の効きが変わるため
+         推定R欄の目標ppsも合わせる */
+      if (window.refreshAiRating) window.refreshAiRating();
       refreshAiGuide();
       if (typeof updateFriendUI === 'function') updateFriendUI();
       markSettingsPending(match && match.online &&
@@ -40652,6 +40794,10 @@ function initDOM(){
         ? handicapLabel(HANDICAP) + 'は次の再戦から反映されます'
         : 'ハンデなしは次の再戦から反映されます');
       refreshAiGuide();
+      /* 154周目監査: AI速度を変えたら推定R欄の目標ppsと
+         簡易診断の換算注記も合わせる */
+      if (window.refreshAiRating) window.refreshAiRating();
+      if (window.refreshReportPanel) window.refreshReportPanel();
     });
   });
   /* 先勝制: 選択を保存だけし、次の再戦から反映（スコアはリセット）。
@@ -42815,7 +42961,16 @@ function initDOM(){
     var note = document.getElementById('aiRatingNote');
     if (note){
       var row = rows[selLv];
-      note.textContent = 'AI推定R' + row.rating + '・目標' + row.pps + 'pps' +
+      /* 154周目監査: 体感ガイドはAI速度込みの目標ppsを出すため、
+         ここも速度込みに揃える（観戦ではハンデ速度は効かない） */
+      var speedPct = (typeof currentMode !== 'undefined' &&
+          currentMode === 'aivs') ? 100
+        : (typeof HANDICAP !== 'undefined' && HANDICAP
+           ? HANDICAP.speed : 100);
+      var effPps = Math.round(row.pps * speedPct) / 100;
+      note.textContent = 'AI推定R' + row.rating + '・目標' + effPps +
+        'pps' + (speedPct !== 100
+          ? '（AI速度' + speedPct + '%込み）' : '') +
         (row.g ? '・対戦' + row.g + '戦' + row.w + '勝（' +
                  row.winRate + '%）' : '') +
         (est ? '／あなた推定R' + est.rating : '');
@@ -43834,9 +43989,9 @@ function initDOM(){
     else if (welcomeMode === 'practice' &&
              !sanitizeSoloMode(currentMode))
       /* 練習は一人用モードの総称。設定画面で観戦／AI対戦のまま
-         表示されないよう、未選択なら40ラインを初期表示にする
+         表示されないよう、未選択なら練習ドリルを初期表示にする
          （種類は設定画面のモード欄で選び直せる） */
-      welcomeSetMode('sprint');
+      welcomeSetMode('drill');
     syncSpectateUI();
   };
   function welcomeStartMatch(){
@@ -43859,8 +44014,11 @@ function initDOM(){
       var head = document.getElementById('tbHeadVs');
       if (head && head.scrollIntoView)
         head.scrollIntoView({ block:'start' });
+      if (window.__syncQuickMatch) window.__syncQuickMatch();
+      syncSpectateUI();
       setStatus('練習の種類を「モード」で選んで再戦ボタンで開始してください' +
-        '（ドリル・オープナーは種類の欄も出ます）');
+        '（現在は' + modeLabel(currentMode) +
+        '。ドリル・オープナーは種類の欄も出ます）');
       syncMenuPause();
       syncPauseUI();
       syncCloseBtn();
@@ -44298,7 +44456,8 @@ function initDOM(){
         (pa.lines / pa.pieces).toFixed(2) + 'ライン/手');
     if (DISPLAY_PREFS.finesse && !match.spectate && match.finesse &&
         match.finesse.pieces)
-      extraParts.push(finesseText(match.finesse, false));
+      extraParts.push(finesseText(match.finesse, false,
+                        match.players[0].pieces));
     extraParts = extraParts.filter(function(t){ return !!t; });
 
     /* 51周目: 結果カードの見せ方。勝敗アクセント＋両者統計カード＋
@@ -45019,6 +45178,9 @@ function initDOM(){
        従来どおり操作を通す（対戦が止まらないため） */
     var onlineRunning = !!(match && match.online && !match.over);
     if (!onlineRunning && anyPanelOpen()) return;
+    /* 154周目監査: 観戦中はボタン自体を出していないので、
+       見えないボタン位置のタップでポーズ／再戦が暴発しない */
+    if (match && match.spectate) return;
     var b = nearestButton(pos, 0, true);
     pointerStarts[ev.pointerId] = pos;
     if (b){
