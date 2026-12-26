@@ -35413,6 +35413,9 @@ OnlineConn.prototype._remoteClose = function(){
 };
 /* ---- Peer（PeerJS Peer 互換の最小面） ---- */
 function OnlinePeer(id, opts){
+  /* PeerJS互換: 第1引数がオブジェクトならオプションのみ＝ゲスト
+     （new PeerCtor({debug:0})）。文字列IDのときだけホスト */
+  if (id && typeof id === 'object'){ opts = id; id = null; }
   opts = opts || {};
   this.id = id || null;
   this.opts = opts;
