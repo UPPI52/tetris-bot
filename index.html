@@ -547,7 +547,7 @@
     background: rgba(255,212,121,0.13);
     border: 1px solid rgba(255,212,121,0.55);
     border-radius: 8px; padding: 1px 7px; white-space: nowrap; }
-  /* ---- 友達対戦（PeerJS P2P）: ツールバー内の展開パネル。
+  /* ---- 友達対戦: ツールバー内の展開パネル。
      回転表示でも☰メニューから開けるよう、設定パネルではなく
      ツールバー側に置く ---- */
   #friendPanel {
@@ -3731,7 +3731,7 @@
     共有メニューから「ホーム画面に追加」するとブラウザのバーなしで開けます。</span>
   <span class="tbHead" id="tbHeadFriend">友達・日替わり <span class="tbHeadSub">— 部屋コード対戦・日替わりチャレンジ</span></span>
   <span class="grp"><button id="btnFriendToggle" type="button"
-    title="友達とオンライン対戦（PeerJS P2P）" aria-expanded="false">👥 友達対戦</button></span>
+    title="友達とオンライン対戦（6桁コード）" aria-expanded="false">👥 友達対戦</button></span>
   <span class="grp"><button id="btnDailyToggle" type="button"
     title="日替わりチャレンジ（日付で固定されたseedの40ライン／2分アタック／掘り10段。日替わりの目標評価・自己ベスト・昨日比・連続クリア日数・直近7日・今月のまとめを記録）" aria-expanded="false">📅 日替わり</button></span>
   <span class="tbHead" id="tbHeadRec">記録・設定・ヘルプ <span class="tbHeadSub">— プリセット・棋譜・チュートリアル・保存・遊び方</span></span>
@@ -3793,7 +3793,8 @@
   </div>
   <div id="friendPanel" hidden>
     <div class="panelHead"><span class="panelTitle">👥 友達対戦</span><button type="button" class="panelCloseBtn" data-panel-close="friendPanel" data-panel-toggle="btnFriendToggle" aria-label="👥 友達対戦を閉じる">✕ 閉じる</button></div>
-    <span class="friendDesc">友達と1対1のオンライン対戦（PeerJSのWebRTC P2P接続。
+    <span class="friendDesc">友達と1対1のオンライン対戦（複数の無料公開ブローカー経由で
+    直接接続し、回線環境で直接繋がらない場合は中継接続に切り替えます。
     サーバー登録・課金なし）。部屋を作って6桁コードを友達に伝えるか、
     友達のコードを入力して入ってください。ルール・カスタム設定・seedは
     <b>部屋を作った人</b>の設定で、ミノ順は両者同じです
@@ -3801,9 +3802,9 @@
     ホスト設定で同期され、再戦をまたいで数えます。再戦は両者が押したら新しいseedで始まります。
     対戦中はメニューを開いても止まりません。接続が切れた場合は盤面を一時停止して
     同じ部屋へ自動で再接続し、対戦をそのまま再開します（約1分戻れなければ
-    AI対戦へ戻れます）。回線環境（NAT）によっては繋がらない場合があります。</span>
+    AI対戦へ戻れます）。直接接続できない回線でも中継で対戦できる場合があります（中継時は少し遅延します）。</span>
     <div id="friendSteps" role="status" aria-label="友達対戦の手順と現在地"></div>
-    <span id="friendRtcWarn" role="alert" hidden>⚠ このブラウザはWebRTC接続に
+    <span id="friendRtcWarn" role="alert" hidden>⚠ このブラウザはオンライン接続に
     対応していないため、友達対戦は使えません。最新のブラウザで開き直してください。</span>
     <span class="friendGrp"><button id="btnFriendCreate" type="button">部屋を作る</button></span>
     <span class="friendGrp" id="friendCodeWrap" hidden>コード
@@ -34118,11 +34119,10 @@ var KEY_MAP = { /* Techmino KEY_MAP */
   q:'insL', e:'insR', w:'insD'
 };
 KEY_MAP = buildKeyMap();
-/* ================= 友達対戦（PeerJS / WebRTC P2P） =================
-   サーバー・登録・課金なし。PeerJSの無料クラウドブローカーで
-   6桁コードの部屋に接続し、以後はDataConnectionで直接通信する。
-   PeerJS本体は友達対戦を開いたときにCDNから読み込む
-   （読み込み失敗時はエラー表示し、AI対戦はそのまま使える）。
+/* ================= 友達対戦（オンライン） =================
+   サーバー・登録・課金なし。6桁コードの部屋に接続する。
+   接続層は下の「友達対戦の接続層」参照（MQTT複数ブローカー＋
+   PeerJSの二重シグナリング、TURN追加、中継フォールバック）。
    対戦仕様:
    - ホスト（部屋を作った人）がルール・カスタム設定・seedを決めて
      ゲストに同期し、両者カウントダウン同時開始・同じミノ順。
@@ -34923,18 +34923,75 @@ function updateFriendUI(){
      （接続中はAI・ハンデ無効の表示にする） */
   if (typeof refreshAiGuide === 'function') refreshAiGuide();
 }
-/* PeerJSをCDNから読み込む（複数CDNを順に試し、全滅ならエラー） */
-function loadPeerJS(){
-  if (ONLINE.peerFactory) return Promise.resolve(ONLINE.peerFactory);
+/* ================= 友達対戦の接続層 =================
+   実接続テストで PeerJS 公開ブローカー経由だけでは
+   「部屋は作れるが相手と繋がらない（ICE失敗）」が再現したため、
+   接続方式を多重化した。6桁コード・登録不要・課金なしは維持。
+   - シグナリングを2系統並行: (A) 無料公開MQTTブローカー複数へ
+     同時接続（WSS。どれか1つでも両者に届けば成立）し、自前で
+     offer/answer/ICEを交換する。(B) 従来のPeerJSクラウド
+     （WSS 443）。先に開いた経路で対戦する。
+   - ICEサーバーに STUN複数＋TURN（80/443・TCP/TLS含む）を追加。
+     UDPが塞がれた回線でもTURN経由で直接接続を狙う。
+   - それでも直接接続できない場合は、対戦メッセージをMQTT
+     ブローカー経由で中継する（中継接続）。シグナリングが届く
+     環境なら対戦自体は成立する。
+   - 失敗時は段階（ブローカー到達不可／部屋が見つからない／
+     直接接続も中継も不可）を区別してエラーにする。
+   上位プロトコル（hello/start/attack/snapshot/chat/rematch等）は
+   従来どおりで、conn の open/data/close/send だけに依存する。 */
+var ONLINE_BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://mqtt.eclipseprojects.io:443/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt',
+  'wss://broker-cn.emqx.io:8084/mqtt'
+];
+var ONLINE_ICE_SERVERS = [
+  { urls:'stun:stun.l.google.com:19302' },
+  { urls:'stun:stun1.l.google.com:19302' },
+  { urls:'stun:stun.cloudflare.com:3478' },
+  { urls:'turn:openrelay.metered.ca:80',
+    username:'openrelayproject', credential:'openrelayproject' },
+  { urls:'turn:openrelay.metered.ca:443',
+    username:'openrelayproject', credential:'openrelayproject' },
+  { urls:'turn:openrelay.metered.ca:443?transport=tcp',
+    username:'openrelayproject', credential:'openrelayproject' },
+  { urls:'turns:openrelay.metered.ca:443?transport=tcp',
+    username:'openrelayproject', credential:'openrelayproject' },
+  { urls:'turn:0.peerjs.com:3478',
+    username:'peerjs', credential:'peerjsp' }
+];
+function onlineRandId(){
+  var s = '';
+  var chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  for (var i = 0; i < 12; i++)
+    s += chars.charAt(Math.floor(Math.random() * chars.length));
+  return s;
+}
+function onlineTimer(fn, ms){
+  var t = setTimeout(fn, ms);
+  if (t && t.unref) t.unref();
+  return t;
+}
+function onlineInterval(fn, ms){
+  var t = setInterval(fn, ms);
+  if (t && t.unref) t.unref();
+  return t;
+}
+/* PeerJS本体をCDNから読み込む（複数CDNを順に試す。失敗しても
+   MQTT経路だけで接続を続けるため、ここでは致命扱いにしない） */
+var peerJsLibPromise = null;
+function loadPeerJSLib(){
   if (typeof window !== 'undefined' && window.Peer)
     return Promise.resolve(window.Peer);
-  if (peerJsPromise) return peerJsPromise;
+  if (peerJsLibPromise) return peerJsLibPromise;
   var cdns = [
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'
   ];
-  peerJsPromise = new Promise(function(resolve, reject){
+  peerJsLibPromise = new Promise(function(resolve, reject){
     if (typeof document === 'undefined'){
       reject(new Error('PeerJSを読み込めません'));
       return;
@@ -34942,9 +34999,8 @@ function loadPeerJS(){
     var idx = 0;
     function tryNext(){
       if (idx >= cdns.length){
-        peerJsPromise = null;
-        reject(new Error('PeerJSの読み込みに失敗しました。' +
-          '通信環境を確認して、もう一度試してください'));
+        peerJsLibPromise = null;
+        reject(new Error('PeerJSの読み込みに失敗しました'));
         return;
       }
       var script = document.createElement('script');
@@ -34973,8 +35029,942 @@ function loadPeerJS(){
     }
     tryNext();
   });
-  return peerJsPromise;
+  return peerJsLibPromise;
 }
+/* 接続コンストラクタを返す（テスト注入 peerFactory を優先）。
+   名前は従来の loadPeerJS のまま（呼び出し側の互換） */
+function loadPeerJS(){
+  if (ONLINE.peerFactory) return Promise.resolve(ONLINE.peerFactory);
+  return Promise.resolve(OnlinePeer);
+}
+/* ---- 最小MQTT 3.1.1 クライアント（WSS・QoS0/1・自動再接続） ---- */
+function mqttEncLen(n){
+  var out = [];
+  do {
+    var b = n % 128;
+    n = Math.floor(n / 128);
+    if (n > 0) b |= 0x80;
+    out.push(b);
+  } while (n > 0);
+  return out;
+}
+function mqttEncStr(s){
+  var bytes = typeof TextEncoder !== 'undefined'
+    ? new TextEncoder().encode(s)
+    : unescape(encodeURIComponent(s)).split('').map(function(c){
+        return c.charCodeAt(0); });
+  var out = [bytes.length >> 8, bytes.length & 255];
+  for (var i = 0; i < bytes.length; i++) out.push(bytes[i]);
+  return out;
+}
+function mqttPacket(type, body){
+  var head = [type].concat(mqttEncLen(body.length));
+  return new Uint8Array(head.concat(body));
+}
+function mqttDecStr(bytes){
+  if (typeof TextDecoder !== 'undefined')
+    return new TextDecoder().decode(bytes);
+  var s = '';
+  for (var i = 0; i < bytes.length; i++)
+    s += String.fromCharCode(bytes[i]);
+  return decodeURIComponent(escape(s));
+}
+function MqttLink(url, clientId, owner){
+  this.url = url;
+  this.clientId = clientId;
+  this.owner = owner;
+  this.ws = null;
+  this.connected = false;
+  this.closed = false;
+  this.topics = {};
+  this.buf = [];
+  this.packetId = 1;
+  this.retryMs = 1500;
+  this.pingTimer = null;
+  this.reconnectTimer = null;
+}
+MqttLink.prototype.connect = function(){
+  if (this.closed || this.ws) return;
+  if (typeof WebSocket === 'undefined') return;
+  var self = this;
+  var ws;
+  try { ws = new WebSocket(this.url, 'mqtt'); }
+  catch (e) { this._scheduleReconnect(); return; }
+  this.ws = ws;
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = function(){
+    var body = mqttEncStr('MQTT').concat([4, 0x02, 0, 30])
+      .concat(mqttEncStr(self.clientId));
+    self._send(mqttPacket(0x10, body));
+  };
+  ws.onmessage = function(ev){ self._onData(ev.data); };
+  ws.onerror = function(){ try { ws.close(); } catch (e) {} };
+  ws.onclose = function(){
+    if (self.ws === ws) self.ws = null;
+    var was = self.connected;
+    self.connected = false;
+    self.buf = [];
+    if (self.pingTimer){ clearInterval(self.pingTimer);
+      self.pingTimer = null; }
+    if (was) self.owner._mqttState();
+    self._scheduleReconnect();
+  };
+};
+MqttLink.prototype._scheduleReconnect = function(){
+  if (this.closed || this.reconnectTimer) return;
+  var self = this;
+  var delay = this.retryMs;
+  this.retryMs = Math.min(15000, Math.floor(this.retryMs * 1.6));
+  this.reconnectTimer = onlineTimer(function(){
+    self.reconnectTimer = null;
+    self.connect();
+  }, delay);
+};
+MqttLink.prototype.close = function(){
+  this.closed = true;
+  if (this.reconnectTimer){ clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null; }
+  if (this.pingTimer){ clearInterval(this.pingTimer);
+    this.pingTimer = null; }
+  if (this.ws){
+    try { this._send(mqttPacket(0xe0, [])); } catch (e) {}
+    try { this.ws.close(); } catch (e) {}
+    this.ws = null;
+  }
+  this.connected = false;
+};
+MqttLink.prototype._send = function(bytes){
+  if (this.ws && this.ws.readyState === 1) this.ws.send(bytes);
+};
+MqttLink.prototype.subscribe = function(topic){
+  this.topics[topic] = true;
+  if (this.connected) this._sendSubscribe(topic);
+};
+MqttLink.prototype._sendSubscribe = function(topic){
+  var id = this.packetId = (this.packetId % 60000) + 1;
+  var body = [id >> 8, id & 255].concat(mqttEncStr(topic)).concat([1]);
+  this._send(mqttPacket(0x82, body));
+};
+MqttLink.prototype.publish = function(topic, payload, qos){
+  if (!this.connected) return false;
+  var body = mqttEncStr(topic);
+  var type = 0x30;
+  if (qos === 1){
+    var id = this.packetId = (this.packetId % 60000) + 1;
+    body = body.concat([id >> 8, id & 255]);
+    type = 0x32;
+  }
+  var bytes = typeof TextEncoder !== 'undefined'
+    ? new TextEncoder().encode(payload)
+    : unescape(encodeURIComponent(payload)).split('').map(function(c){
+        return c.charCodeAt(0); });
+  for (var i = 0; i < bytes.length; i++) body.push(bytes[i]);
+  this._send(mqttPacket(type, body));
+  return true;
+};
+MqttLink.prototype._onData = function(data){
+  var chunk = data instanceof Uint8Array ? data
+    : new Uint8Array(data);
+  for (var i = 0; i < chunk.length; i++) this.buf.push(chunk[i]);
+  for (;;){
+    if (this.buf.length < 2) return;
+    var len = 0, mult = 1, pos = 1, b;
+    do {
+      if (pos >= this.buf.length) return;
+      b = this.buf[pos++];
+      len += (b & 127) * mult;
+      mult *= 128;
+      if (mult > 128 * 128 * 128 * 128) { this.buf = []; return; }
+    } while (b & 128);
+    if (this.buf.length < pos + len) return;
+    var type = this.buf[0];
+    var body = this.buf.slice(pos, pos + len);
+    this.buf = this.buf.slice(pos + len);
+    this._handlePacket(type, body);
+  }
+};
+MqttLink.prototype._handlePacket = function(type, body){
+  var kind = type & 0xf0;
+  if (kind === 0x20){ /* CONNACK */
+    if (body.length >= 2 && body[1] === 0){
+      this.connected = true;
+      this.retryMs = 1500;
+      var self = this;
+      Object.keys(this.topics).forEach(function(t){
+        self._sendSubscribe(t);
+      });
+      if (this.pingTimer) clearInterval(this.pingTimer);
+      this.pingTimer = onlineInterval(function(){
+        self._send(mqttPacket(0xc0, []));
+      }, 20000);
+      this.owner._mqttState();
+    } else {
+      try { if (this.ws) this.ws.close(); } catch (e) {}
+    }
+    return;
+  }
+  if (kind === 0x30){ /* PUBLISH */
+    if (body.length < 2) return;
+    var tlen = (body[0] << 8) | body[1];
+    if (body.length < 2 + tlen) return;
+    var topic = mqttDecStr(new Uint8Array(body.slice(2, 2 + tlen)));
+    var pos = 2 + tlen;
+    var qos = (type >> 1) & 3;
+    if (qos > 0){
+      if (body.length < pos + 2) return;
+      var pid = [body[pos], body[pos + 1]];
+      pos += 2;
+      if (qos === 1) this._send(mqttPacket(0x40, pid));
+    }
+    var payload = mqttDecStr(new Uint8Array(body.slice(pos)));
+    this.owner._mqttMessage(topic, payload);
+  }
+  /* SUBACK/PUBACK/PINGRESP は読み捨て */
+};
+/* ---- 対戦コネクション（PeerJS DataConnection 互換の最小面） ---- */
+function OnlineConn(peer){
+  this.peer = peer;
+  this.open = false;
+  this.closed = false;
+  this.transport = null; /* 'p2p' | 'relay' */
+  this.relaySend = false;
+  this.peerJsAdopted = false;
+  this.handlers = { open:[], data:[], close:[], error:[] };
+  this.sendSeq = 0;
+  this.recvSeq = 0;
+  this.recvBuf = {};
+  this.recvGapTimer = null;
+  this.pendingData = [];
+  this.sendQueue = [];
+}
+OnlineConn.prototype.on = function(ev, fn){
+  if (this.handlers[ev]) this.handlers[ev].push(fn);
+  return this;
+};
+OnlineConn.prototype._emit = function(ev, arg){
+  var list = (this.handlers[ev] || []).slice();
+  for (var i = 0; i < list.length; i++){
+    try { list[i](arg); } catch (e) {}
+  }
+};
+OnlineConn.prototype.send = function(obj){
+  if (this.closed) return;
+  if (this.peerJsAdopted && this.peer.peerJsConn){
+    try { this.peer.peerJsConn.send(obj); } catch (e) {}
+    return;
+  }
+  var wrapped = { seq:++this.sendSeq, data:obj };
+  if (!this.open){ this.sendQueue.push(wrapped); return; }
+  this.peer._sendWrapped(wrapped);
+};
+OnlineConn.prototype._emitOpen = function(){
+  if (this.open || this.closed) return;
+  this.open = true;
+  var queue = this.sendQueue;
+  this.sendQueue = [];
+  var self = this;
+  queue.forEach(function(w){ self.peer._sendWrapped(w); });
+  this._emit('open');
+  var pending = this.pendingData;
+  this.pendingData = [];
+  pending.forEach(function(d){ self._emit('data', d); });
+};
+OnlineConn.prototype._deliver = function(data){
+  if (this.closed) return;
+  if (!this.open){ this.pendingData.push(data); return; }
+  this._emit('data', data);
+};
+/* MQTT中継／データチャネル共通の seq 付き受信（重複排除・順序保証） */
+OnlineConn.prototype._recvWrapped = function(w){
+  if (this.closed || !w || typeof w.seq !== 'number') return;
+  if (w.seq <= this.recvSeq || this.recvBuf[w.seq]) return;
+  this.recvBuf[w.seq] = w.data;
+  var self = this;
+  function drain(){
+    while (self.recvBuf[self.recvSeq + 1] !== undefined){
+      self.recvSeq++;
+      var data = self.recvBuf[self.recvSeq];
+      delete self.recvBuf[self.recvSeq];
+      self._deliver(data);
+    }
+  }
+  drain();
+  if (Object.keys(this.recvBuf).length && !this.recvGapTimer){
+    /* 欠けた seq を待ち続けると対戦が止まる。1.5秒で諦めて
+       届いた分を順に流す（盤面は定期スナップショットで追いつく） */
+    this.recvGapTimer = onlineTimer(function(){
+      self.recvGapTimer = null;
+      var seqs = Object.keys(self.recvBuf)
+        .map(Number).sort(function(a, b){ return a - b; });
+      seqs.forEach(function(seq){
+        var data = self.recvBuf[seq];
+        delete self.recvBuf[seq];
+        if (seq > self.recvSeq) self.recvSeq = seq;
+        self._deliver(data);
+      });
+    }, 1500);
+  }
+};
+OnlineConn.prototype._recvRaw = function(data){ this._deliver(data); };
+OnlineConn.prototype.close = function(){
+  if (this.closed) return;
+  this.closed = true;
+  this.open = false;
+  this.peer._connLocalClose(this);
+};
+OnlineConn.prototype._remoteClose = function(){
+  if (this.closed) return;
+  this.closed = true;
+  this.open = false;
+  if (this.recvGapTimer){ clearTimeout(this.recvGapTimer);
+    this.recvGapTimer = null; }
+  this._emit('close');
+};
+/* ---- Peer（PeerJS Peer 互換の最小面） ---- */
+function OnlinePeer(id, opts){
+  opts = opts || {};
+  this.id = id || null;
+  this.opts = opts;
+  this.role = id ? 'host' : 'guest';
+  this.code = id ? String(id).replace(ONLINE_PREFIX, '') : null;
+  this.sid = onlineRandId();
+  this.destroyed = false;
+  this.disconnected = false;
+  this.handlers = { open:[], connection:[], error:[],
+                    disconnected:[] };
+  this.links = [];
+  this.mqttReady = 0;
+  this.everMqttReady = false;
+  this.everPeerJsReady = false;
+  this.peerJs = null;
+  this.peerJsConn = null;
+  this.peerJsReady = false;
+  this.pendingConnect = false;
+  this.openEmitted = false;
+  this.conn = null;
+  this.remoteSid = null;
+  this.seenMsg = {};
+  this.seenCount = 0;
+  this.sigSeq = 0;
+  this.pc = null;
+  this.dc = null;
+  this.pendingIce = [];
+  this.remoteDescSet = false;
+  this.offerSdp = null;
+  this.joinTimer = null;
+  this.watchdog = null;
+  this.relayTimer = null;
+  this.relayRepeatTimer = null;
+  this.relayDownTimer = null;
+  this.busySentAt = {};
+  this.diag = { hostFound:false, ice:'new', peerJsError:null };
+  var self = this;
+  if (this.role === 'host'){
+    this._startMqtt();
+    this._startPeerJs();
+    this.watchdog = onlineTimer(function(){
+      if (!self.openEmitted && !self.destroyed)
+        self._emitError('network');
+    }, 12000);
+  } else {
+    this._startPeerJs();
+    /* PeerJSが遅い／使えなくてもMQTT経路へ進めるよう、
+       open は最長3.5秒で出す（接続先コードは connect で分かる） */
+    this._guestOpenTimer = onlineTimer(function(){
+      self._emitOpen();
+    }, 3500);
+  }
+}
+OnlinePeer.prototype.on = function(ev, fn){
+  if (this.handlers[ev]) this.handlers[ev].push(fn);
+  return this;
+};
+OnlinePeer.prototype._emit = function(ev, arg){
+  var list = (this.handlers[ev] || []).slice();
+  for (var i = 0; i < list.length; i++){
+    try { list[i](arg); } catch (e) {}
+  }
+};
+OnlinePeer.prototype._emitOpen = function(){
+  if (this.openEmitted || this.destroyed) return;
+  this.openEmitted = true;
+  if (this.watchdog){ clearTimeout(this.watchdog);
+    this.watchdog = null; }
+  if (this._guestOpenTimer){ clearTimeout(this._guestOpenTimer);
+    this._guestOpenTimer = null; }
+  this._emit('open', this.id);
+};
+OnlinePeer.prototype._emitError = function(type){
+  if (this.destroyed) return;
+  var err = new Error(type);
+  err.type = type;
+  this._emit('error', err);
+};
+OnlinePeer.prototype._baseTopic = function(){
+  return 'hiyo-tetris/v2/' + this.code;
+};
+OnlinePeer.prototype._myTopic = function(){
+  return this._baseTopic() + '/' + this.role;
+};
+OnlinePeer.prototype._otherTopic = function(){
+  return this._baseTopic() + '/' +
+    (this.role === 'host' ? 'guest' : 'host');
+};
+OnlinePeer.prototype._startMqtt = function(){
+  if (this.links.length || !this.code) return;
+  var self = this;
+  ONLINE_BROKERS.forEach(function(url, i){
+    var link = new MqttLink(url,
+      'hiyo-' + self.sid + '-' + i, self);
+    link.subscribe(self._otherTopic());
+    self.links.push(link);
+    link.connect();
+  });
+};
+OnlinePeer.prototype._mqttState = function(){
+  var ready = 0;
+  this.links.forEach(function(l){ if (l.connected) ready++; });
+  this.mqttReady = ready;
+  if (ready > 0){
+    this.everMqttReady = true;
+    this.disconnected = false;
+    if (this.relayDownTimer){ clearTimeout(this.relayDownTimer);
+      this.relayDownTimer = null; }
+    if (this.role === 'host') this._emitOpen();
+    /* 中継で送っていたが直接経路が生きている場合は戻す */
+    if (this.conn && this.conn.open && this.conn.transport === 'relay' &&
+        this.dc && this.dc.readyState === 'open'){
+      this.conn.transport = 'p2p';
+      this.conn.relaySend = false;
+    }
+  } else if (this.openEmitted && !this.destroyed &&
+             !this.peerJsReady){
+    if (!this.disconnected){
+      this.disconnected = true;
+      this._emit('disconnected');
+    }
+    /* 中継接続中に全ブローカーが落ちたら、直接経路が無ければ
+       少し待って切断として扱う（上位の再接続へ回す） */
+    var self = this;
+    if (this.conn && this.conn.open &&
+        this.conn.transport === 'relay' &&
+        !(this.dc && this.dc.readyState === 'open') &&
+        !this.relayDownTimer){
+      this.relayDownTimer = onlineTimer(function(){
+        self.relayDownTimer = null;
+        if (self.mqttReady === 0 && self.conn && self.conn.open &&
+            self.conn.transport === 'relay')
+          self.conn._remoteClose();
+      }, 6000);
+    }
+  }
+};
+OnlinePeer.prototype._publishSig = function(obj, qos){
+  if (!this.code) return;
+  obj.sid = this.sid;
+  obj.mid = this.sid + '-' + (++this.sigSeq);
+  var payload = JSON.stringify(obj);
+  var topic = this._myTopic();
+  this.links.forEach(function(l){ l.publish(topic, payload, qos); });
+};
+OnlinePeer.prototype._sendWrapped = function(w){
+  if (this.dc && this.dc.readyState === 'open' &&
+      !(this.conn && this.conn.relaySend)){
+    try {
+      this.dc.send(JSON.stringify(w));
+      return;
+    } catch (e) {}
+  }
+  this._publishSig({ k:'msg', seq:w.seq, data:w.data }, 1);
+};
+OnlinePeer.prototype._mqttMessage = function(topic, payload){
+  if (this.destroyed || topic !== this._otherTopic()) return;
+  var msg;
+  try { msg = JSON.parse(payload); } catch (e) { return; }
+  if (!msg || typeof msg !== 'object' || msg.sid === this.sid) return;
+  if (msg.mid){
+    if (this.seenMsg[msg.mid]) return;
+    this.seenMsg[msg.mid] = true;
+    if (++this.seenCount > 4000){ this.seenMsg = {}; this.seenCount = 0; }
+  }
+  var self = this;
+  if (this.role === 'host'){
+    switch (msg.k){
+      case 'join':
+        if (this.remoteSid && this.remoteSid !== msg.sid){
+          var now = Date.now();
+          if (!this.busySentAt[msg.sid] ||
+              now - this.busySentAt[msg.sid] > 3000){
+            this.busySentAt[msg.sid] = now;
+            this._publishSig({ k:'busy', to:msg.sid }, 1);
+          }
+          return;
+        }
+        if (!this.remoteSid){
+          this.remoteSid = msg.sid;
+          this.diag.hostFound = true;
+          if (!this.conn){
+            this.conn = new OnlineConn(this);
+            this._emit('connection', this.conn);
+          }
+          this._publishSig({ k:'welcome', to:msg.sid }, 1);
+          this._startRtcHost();
+        } else {
+          /* welcome/offer が届かなかった再送要求 */
+          this._publishSig({ k:'welcome', to:msg.sid }, 1);
+          if (this.offerSdp)
+            this._publishSig({ k:'offer', to:msg.sid,
+                               sdp:this.offerSdp }, 1);
+        }
+        break;
+      case 'answer':
+        if (msg.sid === this.remoteSid && this.pc &&
+            !this.remoteDescSet){
+          this.remoteDescSet = true;
+          this.pc.setRemoteDescription(msg.sdp)
+            .then(function(){ self._flushIce(); })
+            .catch(function(){ self._decideRelay(); });
+        }
+        break;
+      case 'ice':
+        if (msg.sid === this.remoteSid) this._addIce(msg.cand);
+        break;
+      case 'relay-mode':
+        if (msg.sid === this.remoteSid) this._adoptRelay(false);
+        break;
+      case 'msg':
+        if (msg.sid === this.remoteSid && this.conn)
+          this.conn._recvWrapped(msg);
+        break;
+      case 'bye':
+        if (msg.sid === this.remoteSid){
+          this.remoteSid = null;
+          if (this.conn) this.conn._remoteClose();
+        }
+        break;
+    }
+  } else {
+    switch (msg.k){
+      case 'welcome':
+        if (msg.to !== this.sid) return;
+        if (this.remoteSid && this.remoteSid !== msg.sid) return;
+        this.remoteSid = msg.sid;
+        this.diag.hostFound = true;
+        this._stopJoin();
+        this._ensureRtcGuest();
+        this._armGuestRelayTimer();
+        break;
+      case 'busy':
+        if (msg.to === this.sid && this.conn && !this.conn.open)
+          this.conn._emit('data', { t:'busy' });
+        break;
+      case 'offer':
+        if (msg.to && msg.to !== this.sid) return;
+        if (this.remoteSid && this.remoteSid !== msg.sid) return;
+        this.remoteSid = msg.sid;
+        this.diag.hostFound = true;
+        this._stopJoin();
+        this._answerOffer(msg.sdp);
+        this._armGuestRelayTimer();
+        break;
+      case 'ice':
+        if (!this.remoteSid || msg.sid === this.remoteSid)
+          this._addIce(msg.cand);
+        break;
+      case 'relay-mode':
+        if (msg.sid === this.remoteSid) this._adoptRelay(false);
+        break;
+      case 'msg':
+        if (msg.sid === this.remoteSid && this.conn)
+          this.conn._recvWrapped(msg);
+        break;
+      case 'bye':
+        if (msg.sid === this.remoteSid && this.conn)
+          this.conn._remoteClose();
+        break;
+    }
+  }
+};
+OnlinePeer.prototype._flushIce = function(){
+  var self = this;
+  var queued = this.pendingIce;
+  this.pendingIce = [];
+  queued.forEach(function(cand){
+    if (self.pc && cand)
+      self.pc.addIceCandidate(cand).catch(function(){});
+  });
+};
+OnlinePeer.prototype._addIce = function(cand){
+  if (!cand) return;
+  if (this.pc && this.remoteDescSet)
+    this.pc.addIceCandidate(cand).catch(function(){});
+  else
+    this.pendingIce.push(cand);
+};
+OnlinePeer.prototype._wirePc = function(pc){
+  var self = this;
+  pc.onicecandidate = function(ev){
+    if (ev.candidate){
+      var cand = ev.candidate.toJSON
+        ? ev.candidate.toJSON() : ev.candidate;
+      self._publishSig({ k:'ice', to:self.remoteSid, cand:cand }, 1);
+    }
+  };
+  pc.oniceconnectionstatechange = function(){
+    self.diag.ice = pc.iceConnectionState;
+    if (pc.iceConnectionState === 'failed'){
+      /* 直接接続は無理と分かったら中継へ切り替える */
+      onlineTimer(function(){
+        if (self.role === 'host') self._decideRelay();
+        else self._adoptRelay(true);
+      }, 800);
+    }
+  };
+};
+OnlinePeer.prototype._wireDc = function(dc){
+  var self = this;
+  this.dc = dc;
+  dc.onopen = function(){
+    if (!self.conn || self.conn.closed) return;
+    if (!self.conn.open){
+      self.conn.transport = 'p2p';
+      self.conn.relaySend = false;
+      self._clearConnectTimers();
+      self.conn._emitOpen();
+    } else if (self.conn.transport === 'relay' &&
+               !self.conn.peerJsAdopted){
+      /* 中継で開始済みでも直接経路が開いたら送信を移す
+         （受信は seq で両経路を受け付けるので順序は保たれる） */
+      self.conn.transport = 'p2p';
+      self.conn.relaySend = false;
+    }
+  };
+  dc.onmessage = function(ev){
+    try {
+      var w = JSON.parse(ev.data);
+      if (self.conn) self.conn._recvWrapped(w);
+    } catch (e) {}
+  };
+  dc.onclose = function(){
+    if (!self.conn || !self.conn.open || self.conn.closed) return;
+    if (self.conn.peerJsAdopted) return;
+    if (self.mqttReady > 0 && self.remoteSid){
+      /* 直接経路が切れても中継で対戦を続ける */
+      self.conn.transport = 'relay';
+      self.conn.relaySend = true;
+      self._publishSig({ k:'relay-mode', to:self.remoteSid }, 1);
+    } else {
+      self.conn._remoteClose();
+    }
+  };
+};
+OnlinePeer.prototype._startRtcHost = function(){
+  if (this.pc) return;
+  var self = this;
+  if (typeof RTCPeerConnection === 'undefined'){
+    this._decideRelay();
+    return;
+  }
+  var pc = new RTCPeerConnection({ iceServers:ONLINE_ICE_SERVERS });
+  this.pc = pc;
+  this._wirePc(pc);
+  this._wireDc(pc.createDataChannel('game', { ordered:true }));
+  pc.createOffer()
+    .then(function(offer){ return pc.setLocalDescription(offer); })
+    .then(function(){
+      self.offerSdp = { type:pc.localDescription.type,
+                        sdp:pc.localDescription.sdp };
+      self._publishSig({ k:'offer', to:self.remoteSid,
+                         sdp:self.offerSdp }, 1);
+      /* 直接接続が8秒で開かなければ中継へ（PeerJS経路が
+         接続中なら少しだけ待つ） */
+      if (self.relayTimer) clearTimeout(self.relayTimer);
+      self.relayTimer = onlineTimer(function(){
+        self.relayTimer = null;
+        if (self.conn && !self.conn.open && self.peerJsConn &&
+            !self._relayExtended){
+          self._relayExtended = true;
+          self.relayTimer = onlineTimer(function(){
+            self.relayTimer = null;
+            self._decideRelay();
+          }, 4000);
+          return;
+        }
+        self._decideRelay();
+      }, 8000);
+    })
+    .catch(function(){ self._decideRelay(); });
+};
+OnlinePeer.prototype._ensureRtcGuest = function(){
+  if (this.pc) return;
+  if (typeof RTCPeerConnection === 'undefined') return;
+  var pc = new RTCPeerConnection({ iceServers:ONLINE_ICE_SERVERS });
+  this.pc = pc;
+  this._wirePc(pc);
+  var self = this;
+  pc.ondatachannel = function(ev){ self._wireDc(ev.channel); };
+};
+OnlinePeer.prototype._answerOffer = function(sdp){
+  this._ensureRtcGuest();
+  if (!this.pc || this.remoteDescSet) {
+    if (!this.pc) this._adoptRelay(true);
+    return;
+  }
+  var self = this;
+  this.remoteDescSet = true;
+  this.pc.setRemoteDescription(sdp)
+    .then(function(){ self._flushIce();
+      return self.pc.createAnswer(); })
+    .then(function(answer){
+      return self.pc.setLocalDescription(answer);
+    })
+    .then(function(){
+      self._publishSig({ k:'answer', to:self.remoteSid,
+        sdp:{ type:self.pc.localDescription.type,
+              sdp:self.pc.localDescription.sdp } }, 1);
+    })
+    .catch(function(){ self._adoptRelay(true); });
+};
+OnlinePeer.prototype._armGuestRelayTimer = function(){
+  if (this.relayTimer || (this.conn && this.conn.open)) return;
+  var self = this;
+  this.relayTimer = onlineTimer(function(){
+    self.relayTimer = null;
+    if (self.conn && !self.conn.open && self.peerJsConn &&
+        !self._relayExtended){
+      self._relayExtended = true;
+      self.relayTimer = onlineTimer(function(){
+        self.relayTimer = null;
+        self._adoptRelay(true);
+      }, 4000);
+      return;
+    }
+    self._adoptRelay(true);
+  }, 12000);
+};
+OnlinePeer.prototype._decideRelay = function(){
+  if (!this.conn || this.conn.closed) return;
+  if (this.conn.open && this.conn.transport === 'p2p') return;
+  if (this.dc && this.dc.readyState === 'open') return;
+  var self = this;
+  var sends = 0;
+  this._publishSig({ k:'relay-mode', to:this.remoteSid }, 1);
+  if (this.relayRepeatTimer) clearInterval(this.relayRepeatTimer);
+  this.relayRepeatTimer = onlineInterval(function(){
+    if (++sends >= 3 || self.destroyed){
+      clearInterval(self.relayRepeatTimer);
+      self.relayRepeatTimer = null;
+      return;
+    }
+    self._publishSig({ k:'relay-mode', to:self.remoteSid }, 1);
+  }, 700);
+  this._adoptRelay(false);
+};
+OnlinePeer.prototype._adoptRelay = function(notify){
+  if (!this.conn || this.conn.closed) return;
+  if (this.conn.open && this.conn.transport === 'p2p' &&
+      !this.conn.relaySend) return;
+  if (notify)
+    this._publishSig({ k:'relay-mode', to:this.remoteSid }, 1);
+  this.conn.transport = 'relay';
+  this.conn.relaySend = true;
+  this._clearConnectTimers();
+  if (!this.conn.open) this.conn._emitOpen();
+};
+OnlinePeer.prototype._clearConnectTimers = function(){
+  this._stopJoin();
+  if (this.watchdog){ clearTimeout(this.watchdog);
+    this.watchdog = null; }
+  if (this.relayTimer){ clearTimeout(this.relayTimer);
+    this.relayTimer = null; }
+};
+OnlinePeer.prototype._stopJoin = function(){
+  if (this.joinTimer){ clearInterval(this.joinTimer);
+    this.joinTimer = null; }
+};
+OnlinePeer.prototype.connect = function(targetId){
+  this.code = String(targetId).replace(ONLINE_PREFIX, '');
+  if (!this.conn) this.conn = new OnlineConn(this);
+  var conn = this.conn;
+  this._startMqtt();
+  var self = this;
+  this._publishSig({ k:'join' }, 1);
+  this._stopJoin();
+  this.joinTimer = onlineInterval(function(){
+    if (conn.open || self.remoteSid){ self._stopJoin(); return; }
+    self._publishSig({ k:'join' }, 1);
+  }, 1500);
+  var timeoutMs = this.opts.joinTimeoutMs || 25000;
+  if (this.watchdog) clearTimeout(this.watchdog);
+  this.watchdog = onlineTimer(function(){
+    self.watchdog = null;
+    if (conn.open || self.destroyed) return;
+    /* 段階を区別する: どこにも届いていない／部屋が無い／
+       相手は見つかったが接続が成立しない */
+    if (!self.everMqttReady && !self.everPeerJsReady)
+      self._emitError('network');
+    else if (!self.diag.hostFound)
+      self._emitError('peer-unavailable');
+    else
+      self._emitError('webrtc');
+  }, timeoutMs);
+  if (this.peerJsReady) this._peerJsConnect();
+  else this.pendingConnect = true;
+  return conn;
+};
+OnlinePeer.prototype._startPeerJs = function(){
+  var self = this;
+  loadPeerJSLib().then(function(Ctor){
+    if (self.destroyed) return;
+    var peerOpts = { debug:0,
+      config:{ iceServers:ONLINE_ICE_SERVERS } };
+    var p;
+    try {
+      p = self.role === 'host'
+        ? new Ctor(ONLINE_PREFIX + self.code, peerOpts)
+        : new Ctor(peerOpts);
+    } catch (e) {
+      if (self.role === 'guest') self._emitOpen();
+      return;
+    }
+    self.peerJs = p;
+    p.on('open', function(){
+      self.peerJsReady = true;
+      self.everPeerJsReady = true;
+      self._emitOpen();
+      if (self.pendingConnect){
+        self.pendingConnect = false;
+        self._peerJsConnect();
+      }
+    });
+    p.on('connection', function(c){
+      if (self.conn && self.conn.open){
+        c.on('open', function(){
+          try { c.send({ t:'busy' }); } catch (e) {}
+          onlineTimer(function(){
+            try { c.close(); } catch (e) {}
+          }, 300);
+        });
+        return;
+      }
+      if (!self.conn){
+        self.conn = new OnlineConn(self);
+        self.diag.hostFound = true;
+        self._emit('connection', self.conn);
+      }
+      self._adoptPeerJsConn(c);
+    });
+    p.on('error', function(err){
+      self.diag.peerJsError = err && err.type;
+      if (self.role === 'host' && err && err.type === 'unavailable-id' &&
+          !(self.conn && self.conn.open)){
+        /* コード衝突は従来どおり別コードで作り直す */
+        self._emitError('unavailable-id');
+      } else if (self.role === 'guest' && !self.openEmitted){
+        self._emitOpen();
+      }
+    });
+    p.on('disconnected', function(){
+      self.peerJsReady = false;
+      if (self.mqttReady === 0 && self.openEmitted &&
+          !self.destroyed && !self.disconnected){
+        self.disconnected = true;
+        self._emit('disconnected');
+      }
+    });
+  }).catch(function(){
+    if (self.role === 'guest') self._emitOpen();
+  });
+};
+OnlinePeer.prototype._peerJsConnect = function(){
+  if (!this.peerJs || this.peerJsConn) return;
+  try {
+    var c = this.peerJs.connect(ONLINE_PREFIX + this.code,
+                                { reliable:true });
+    if (c) this._adoptPeerJsConn(c);
+  } catch (e) {}
+};
+OnlinePeer.prototype._adoptPeerJsConn = function(c){
+  if (this.peerJsConn && this.peerJsConn !== c){
+    try { c.close(); } catch (e) {}
+    return;
+  }
+  this.peerJsConn = c;
+  var self = this;
+  c.on('open', function(){
+    if (!self.conn || self.conn.closed) return;
+    if (self.conn.open){
+      /* 先に開いた経路を採用済み。こちらは閉じる */
+      try { c.close(); } catch (e) {}
+      if (self.peerJsConn === c) self.peerJsConn = null;
+      return;
+    }
+    self.conn.transport = 'p2p';
+    self.conn.peerJsAdopted = true;
+    self._clearConnectTimers();
+    self.conn._emitOpen();
+  });
+  c.on('data', function(data){
+    /* 採用経路と違う経路で届いた分も捨てない（経路切替の競合で
+       start 等を取りこぼさないため）。送信は採用経路のみ */
+    if (self.conn) self.conn._recvRaw(data);
+  });
+  c.on('close', function(){
+    if (!self.conn || !self.conn.peerJsAdopted) return;
+    if (self.mqttReady > 0 && self.remoteSid){
+      self.conn.peerJsAdopted = false;
+      self.conn.transport = 'relay';
+      self.conn.relaySend = true;
+      self._publishSig({ k:'relay-mode', to:self.remoteSid }, 1);
+    } else {
+      self.conn._remoteClose();
+    }
+  });
+  c.on('error', function(err){
+    if (self.conn && self.conn.peerJsAdopted)
+      self.conn._emit('error', err);
+  });
+};
+OnlinePeer.prototype._connLocalClose = function(conn){
+  if (this.remoteSid)
+    this._publishSig({ k:'bye', to:this.remoteSid }, 1);
+  try { if (this.dc) this.dc.close(); } catch (e) {}
+  try { if (this.peerJsConn) this.peerJsConn.close(); } catch (e) {}
+};
+OnlinePeer.prototype.reconnect = function(){
+  if (this.destroyed) return;
+  this.disconnected = false;
+  this.links.forEach(function(l){
+    if (!l.connected && !l.ws){
+      if (l.reconnectTimer){ clearTimeout(l.reconnectTimer);
+        l.reconnectTimer = null; }
+      l.retryMs = 1500;
+      l.connect();
+    }
+  });
+  try {
+    if (this.peerJs && !this.peerJs.destroyed)
+      this.peerJs.reconnect();
+  } catch (e) {}
+};
+OnlinePeer.prototype.destroy = function(){
+  if (this.destroyed) return;
+  if (this.remoteSid)
+    this._publishSig({ k:'bye', to:this.remoteSid }, 1);
+  this.destroyed = true;
+  this._clearConnectTimers();
+  if (this._guestOpenTimer){ clearTimeout(this._guestOpenTimer);
+    this._guestOpenTimer = null; }
+  if (this.relayRepeatTimer){ clearInterval(this.relayRepeatTimer);
+    this.relayRepeatTimer = null; }
+  if (this.relayDownTimer){ clearTimeout(this.relayDownTimer);
+    this.relayDownTimer = null; }
+  this.links.forEach(function(l){ l.close(); });
+  this.links = [];
+  try { if (this.dc) this.dc.close(); } catch (e) {}
+  try { if (this.pc) this.pc.close(); } catch (e) {}
+  try { if (this.peerJs) this.peerJs.destroy(); } catch (e) {}
+};
 function onlineGenCode(){
   return String(Math.floor(100000 + Math.random() * 900000));
 }
@@ -35149,22 +36139,20 @@ function friendStepData(state, role, opts){
     ['current', 'todo', 'todo'],
     'まずは「部屋を作る」か、友達の6桁コードで入ってください');
 }
-/* 129周目: WebRTC対応の事前判定（非対応なら押す前に知らせる）。
-   130周目監査: PeerJSはデータチャネル必須なので、RTCPeerConnection
-   だけある古い環境（createDataChannelなし）も非対応として扱う */
+/* 129周目: 接続対応の事前判定（非対応なら押す前に知らせる）。
+   直接接続（WebRTC）が使えなくても中継接続で対戦できるため、
+   必須なのは WebSocket だけ */
 function onlineRtcSupported(){
-  return typeof RTCPeerConnection !== 'undefined' &&
-    typeof RTCDataChannel !== 'undefined' &&
-    !!(RTCPeerConnection.prototype &&
-       RTCPeerConnection.prototype.createDataChannel);
+  return typeof WebSocket !== 'undefined';
 }
-/* 81周目: PeerJSのエラー種別を、原因と次の一手が分かる文にする
+/* 81周目: 接続エラーの種別を、原因と次の一手が分かる文にする
    （従来は「接続エラー（network）」と種別名だけだった） */
 function onlinePeerErrorText(type){
   switch (type){
     case 'network': case 'socket-error': case 'socket-closed':
     case 'server-error': case 'ssl-unavailable':
-      return '接続サーバーに届きません。通信環境を確認してください' +
+      return '接続用サーバーに届きません（複数の公開ブローカーを' +
+        '試しました）。通信環境を確認してください' +
         '（Wi-Fi／モバイル回線の切替・VPNを切る・少し待って再試行）';
     case 'browser-incompatible':
       return 'このブラウザはWebRTC接続に対応していません。' +
@@ -35172,14 +36160,15 @@ function onlinePeerErrorText(type){
     case 'invalid-id': case 'invalid-key':
       return '部屋コードが不正です。コードを確認して入り直してください';
     case 'peer-unavailable':
-      return '部屋が見つかりません。コードを確認してください' +
+      return '部屋が見つかりません（接続用サーバーには届いて' +
+        'います）。コードを確認してください' +
         '（友達が部屋を作って待っている必要があります）';
     case 'unavailable-id':
       return 'そのコードは使用中です。少し待ってもう一度試してください';
     case 'webrtc':
-      return '相手との直接接続（WebRTC）に失敗しました。' +
-        '回線環境（NAT）の影響のことがあるので、部屋を作る側と' +
-        '入る側の交代を試してください';
+      return '相手は見つかりましたが、直接接続（WebRTC）も' +
+        '中継接続も成立しませんでした。部屋を作る側と入る側の' +
+        '交代、両者の再読み込みを試してください';
     default:
       return '接続エラー' + (type ? '（' + type + '）' : '') +
         '。通信環境を確認して、もう一度試してください';
@@ -35474,7 +36463,7 @@ function onlineReconnectAttempt(){
     try {
       peer = ONLINE.role === 'host'
         ? new PeerCtor(ONLINE_PREFIX + ONLINE.code, { debug:0 })
-        : new PeerCtor({ debug:0 });
+        : new PeerCtor({ debug:0, joinTimeoutMs:9000 });
     } catch (e) {
       onlineScheduleReconnect();
       return;
@@ -35637,7 +36626,7 @@ function onlineCreateRoom(){
   ONLINE.lastAction = 'host';
   /* 勝ち上がり終了と先勝スコアの仕切り直しは、友達が入って
      対戦が実際に始まるまで行わない（待機中は今の対戦が続く） */
-  onlineSetStatus('PeerJSを読み込んでいます…');
+  onlineSetStatus('接続の準備をしています…');
   updateFriendUI();
   loadPeerJS().then(function(PeerCtor){
     if (ONLINE.state !== 'loading') return;
@@ -35700,7 +36689,7 @@ function onlineJoinRoom(codeInput){
   ONLINE.lastAction = 'guest';
   ONLINE.code = code;
   /* スコアは開始時にホストから同期される。勝ち上がりも開始まで止めない */
-  onlineSetStatus('PeerJSを読み込んでいます…');
+  onlineSetStatus('接続の準備をしています…');
   updateFriendUI();
   loadPeerJS().then(function(PeerCtor){
     if (ONLINE.state !== 'loading') return;
@@ -35726,7 +36715,7 @@ function onlineJoinRoom(codeInput){
       ONLINE.startTimer = setTimeout(function(){
         if (ONLINE.state === 'joining')
           onlineHandleDisconnect('接続がタイムアウトしました');
-      }, 20000);
+      }, 32000);
     });
     updateFriendUI();
   }).catch(function(e){
@@ -35747,6 +36736,9 @@ function onlineSetupConn(conn){
     }
     var wasReconnecting = ONLINE.state === 'reconnecting';
     ONLINE.state = 'connected';
+    ONLINE.transport = conn.transport || null;
+    var transportNote = conn.transport === 'relay'
+      ? '（中継接続）' : '';
     resetOnlineRtt(); /* 153周目: 前の接続の回線実測を引き継がない */
     if (wasReconnecting && match && match.online && !match.over){
       /* 再接続: 新しい対戦は始めず、凍結中の対戦を両者同時に再開する */
@@ -35757,11 +36749,13 @@ function onlineSetupConn(conn){
       onlineStartTick();
       updateFriendUI();
       if (ONLINE.role === 'host'){
-        onlineSetStatus('友達が再接続しました。対戦を再開します');
+        onlineSetStatus('友達が再接続しました。対戦を再開します' +
+          transportNote);
         onlineSend({ t:'resume', mid:ONLINE.matchId });
         onlineStartResumeRetry();
       } else {
-        onlineSetStatus('再接続しました。ホストの再開を待っています…');
+        onlineSetStatus('再接続しました。ホストの再開を待っています…' +
+          transportNote);
       }
       return;
     }
@@ -35777,10 +36771,12 @@ function onlineSetupConn(conn){
     onlineStartTick();
     updateFriendUI();
     if (ONLINE.role === 'host'){
-      onlineSetStatus('友達が入りました。対戦を開始します');
+      onlineSetStatus('友達が入りました。対戦を開始します' +
+        transportNote);
       onlineInitiateMatch(Math.floor(Math.random() * 1000000000));
     } else {
-      onlineSetStatus('接続しました。ホストの開始を待っています…');
+      onlineSetStatus('接続しました。ホストの開始を待っています…' +
+        transportNote);
       ONLINE.startTimer = setTimeout(function(){
         if (ONLINE.state === 'connected' && !(match && match.online))
           onlineHandleDisconnect('対戦開始がタイムアウトしました');
