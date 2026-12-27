@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja" data-rot="left">
 <head>
-<!-- build: cycles-254-263 -->
+<!-- build: engine-select+speed+rise-on-clear -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -3739,6 +3739,13 @@
         <option value="5">Lv5 全力</option>
         <option value="6">Lv6 最強</option>
       </select></label>
+    <label for="quickAiEngine"><span id="quickAiEngineText">AIエンジン</span>
+      <select id="quickAiEngine" title="相手AIエンジン（下の「AI・ハンデ」欄と同じ設定。自動はルール連動。AI対戦中は次の手から即時反映）">
+        <option value="auto" selected>自動（ルール連動）</option>
+        <option value="cc">Cold Clear</option>
+        <option value="hoiko">Hoiko</option>
+        <option value="own">自作AI</option>
+      </select></label>
     <label for="quickModeSel">モード
       <select id="quickModeSel" title="モード切替（下の「対戦」欄と同じ設定。次の再戦から反映）">
         <option value="vs" selected>AI対戦</option>
@@ -3925,6 +3932,14 @@
     </select>
     <span id="aiRatingNote" class="pendingNote" role="status"
       title="このゲーム内の目安（Lv3=1600基準）。あなたの推定はレベル別勝敗からElo式で逆算した値で、試合数が少ない間は1600寄りに補正されます。詳しくは操作設定の「対戦統計・棋譜保存」の表へ"></span></span>
+  <span class="grp" id="aiEngineGrp"><label for="aiEngine">AIエンジン</label>
+    <select id="aiEngine" title="AI対戦・勝ち上がりの相手AIエンジン（対戦中は次の手から即時反映され、棋譜にも記録されます。一人用・友達対戦・観戦・終了後は次のAI対戦から反映）。自動はルール連動（Techmino=Cold Clear／ぷよテト2=Hoiko）。TechminoでHoikoを選ぶと180°回転・全ミノスピン・小数火力を理解しない制約付きで動きます。ぷよテト2でCold Clearを選ぶと180°なし・NEXT5の条件で動きます。カスタム条件がCold Clear/Hoiko非対応の場合は自作AIにフォールバックします">
+      <option value="auto" selected>自動（ルール連動）</option>
+      <option value="cc">Cold Clear</option>
+      <option value="hoiko">Hoiko</option>
+      <option value="own">自作AI</option>
+    </select>
+    <span class="pendingNote" id="aiEngineNote" role="status"></span></span>
   <span class="grp"><label for="autoAdjust">ハンデ自動調整</label>
     <select id="autoAdjust" title="AI対戦で2連勝／2連敗するたびに、AIレベルやハンデを自動で1段上下します（次の対戦から反映。「レベル＋ハンデ」ではハンデが付いている間はハンデを先に上下し、ハンデなし／上限ではレベルを上下します）">
       <option value="off" selected>OFF</option>
@@ -4173,7 +4188,7 @@
   </div>
   <div id="presetPanel" hidden>
     <div class="panelHead"><span class="panelTitle">💾 プリセット</span><button type="button" class="panelCloseBtn" data-panel-close="presetPanel" data-panel-toggle="btnPresetToggle" aria-label="💾 プリセットを閉じる">✕ 閉じる</button></div>
-    <span class="presetDesc">ルール・カスタム全項目・ハンデ・ハンデ自動調整・先勝数（FT）・モード（オープナー種類・ドリル種類・AI対AI観戦の左右AIと観戦速度含む）・AIレベルの
+    <span class="presetDesc">ルール・カスタム全項目・ハンデ・ハンデ自動調整・先勝数（FT）・モード（オープナー種類・ドリル種類・AI対AI観戦の左右AIと観戦速度含む）・AIレベル・相手AIエンジンの
     組み合わせを名前付きで保存します（最大20件、同名は上書き。「複製」で別名のコピーを作って少しだけ変えた版も残せます。「名前変更」は選択中のプリセットの名前だけを名前欄の名前に変えます。内容はそのままで、既にある名前へは変更できません）。保存先はページ内だけなので、閉じたり再読み込みしたりすると消えます。残したい場合は下の「設定を書き出す（JSON）」で書き出してください。
     読み込むと設定がまとめて切り替わり、次の再戦から反映されます（スコアはリセット）。
     友達対戦中・棋譜再生中は保存／読込できません。</span>
@@ -4473,10 +4488,13 @@
         <li><b>メインメニュー:</b> ページを開くとメインメニュー画面が出ます。
         1.ルール（Techmino準拠／ぷよテト2準拠）→2.モード（AI対戦／友達対戦／
         AI対AI観戦／練習）→3.AIレベルの順に選んで開始ボタンを押すと
-        カウントダウンが始まります。先勝（なし／FT2／FT3／FT5。
+        カウントダウンが始まります。AI対戦では相手AIエンジン
+        （自動／Cold Clear／Hoiko／自作AI。初期値は自動＝ルール連動で、
+        Techmino準拠=Cold Clear、ぷよテト2準拠=Hoiko）もここで選べます。
+        先勝（なし／FT2／FT3／FT5。
         初期値はなし。練習では使いません）もここで選べます。「前回条件ですぐ対戦」なら選ばずに
         そのまま始められます（ボタン下の小さい表示が、実際に始まる
-        現在のルール・モード・レベルです）。チュートリアル・設定・記録・ヘルプへの入口も
+        現在のルール・モード・レベルで、自動以外のエンジンも出ます）。チュートリアル・設定・記録・ヘルプへの入口も
         ここにあります。友達対戦では部屋を作って招待文（ルール・先勝数つき）を
         送るか、受け取った招待文をコピーして友達パネルの「📋 貼り付け」で
         6桁コードだけ取り出して入室できます（クリップボードが読めない場合は
@@ -4546,7 +4564,9 @@
         おじゃまブロックには斜めの筋が入ります。
         操作中ミノとゴーストには外周だけの縁取りが付き、形を1つの塊として読めます。
         接地してロックが近づくと縁が橙→赤に変わり、太くもなります。
-        盤面横の赤いゲージは、次に消去なしで置くとせり上がるおじゃまの段数です。
+        盤面横の赤いゲージは、次に置くとせり上がるおじゃまの段数です
+        （Techmino準拠では消去なしで置いたときだけ上がり、ぷよテト2準拠では
+        RENが繋がっている間も、相殺しきれない分が置くたびに上がります）。
         上部のバーはリアルタイム勝率（左があなた。HOLD〜NEXTの幅まで広がり、
         25/75%目盛りと優勢／互角／劣勢の表示・境界の三角マーカー・
         約3秒前との勢い（▲+8ptのように変化量つき）・先勝ピップが出ます。右側（相手）には斜線が入るので、
@@ -4568,8 +4588,10 @@
         横画面・回転表示でも操作設定などのパネルは画面内に収まります。</li>
         <li><b>設定の反映:</b>
         対戦条件の設定変更は「次の再戦から反映」されます。すぐ反映するには
-        「設定を反映して再戦」を押してください。ルール・モード・先勝・ハンデ・
-        AIレベル・ARE等の操作設定・カスタム等を現在の対戦と同じ値へ戻すと、その項目の未反映表示は消えます
+        「設定を反映して再戦」を押してください。AIレベルと相手AIエンジンは
+        AI対戦中なら次の手から即時反映され、棋譜にも記録されます。
+        ルール・モード・先勝・ハンデ・
+        AIレベル・AIエンジン・ARE等の操作設定・カスタム等を現在の対戦と同じ値へ戻すと、その項目の未反映表示は消えます
         （先勝数を戻すとスコアのリセット予約も取り消されます）。
         プリセットを読み込む前の条件へ戻した場合や、観戦の左右入替を
         もう一度押して元の組み合わせへ戻した場合も未反映表示は消えます。
@@ -4669,7 +4691,7 @@
         自動はルール連動（Techmino準拠=Cold Clear、ぷよテト2準拠=Hoiko移植）で、
         ぷよテト2でCold Clearを選ぶと180°なし・NEXT5の条件で、
         TechminoでHoikoを選ぶと180°回転・全ミノスピン・小数火力を
-        理解しない制約付きで動きます（制約は観戦欄と体感ガイドに表示）。
+        理解しない制約付きで動きます（制約はエンジン欄と体感ガイドに表示）。
         勝率・実況・先勝制・棋譜保存も使えます。
         観戦中は自分の操作・ハンデ・自動調整・コーチ・戦績記録は効きません。先勝スコアはAI対戦・友達対戦とは別に数えます。
         ポーズと再戦は通常どおり使えます。メニューの「観戦速度」で0.5〜3倍に
@@ -4801,7 +4823,21 @@
         勝ち上がり連戦中・友達対戦中にメインメニューで先勝を変えて
         開始しても現在の対戦はそのまま再開し、変更は連戦終了後／
         次の対戦から反映されます。</li>
-        <li><b>AIレベル・AI速度・体感ガイド:</b> AIレベル（Lv0〜Lv6）で
+        <li><b>AIレベル・AIエンジン・AI速度・体感ガイド:</b>
+        相手AIエンジンはメインメニュー、設定画面「AI・ハンデ」の
+        「AIエンジン」、クイック設定のどこでも選べ、互いに同期します。
+        選択肢は自動／Cold Clear／Hoiko／自作AIで、初期値は自動
+        （ルール連動：Techmino準拠=Cold Clear、ぷよテト2準拠=Hoiko）です。
+        明示選択すれば、どちらのルールでもCold Clear／Hoiko／自作AIと
+        対戦できます（勝ち上がり連戦の相手にも同じエンジンが効きます）。
+        TechminoでHoikoを選ぶと180°回転・全ミノスピン・小数火力を
+        理解しない制約付きで、ぷよテト2でCold Clearを選ぶと
+        180°なし・NEXT5の条件で動きます（制約は欄の横と体感ガイドに表示）。
+        盤面幅などCold Clear/Hoikoが対応できないカスタム条件では、
+        理由を表示して自作AIにフォールバックします
+        （自作AIを明示選択した場合はそのまま自作AIです）。
+        対戦中に変えると次の手から即時反映され、棋譜にも記録されます。
+        AIレベル（Lv0〜Lv6）で
         探索の深さと目標pps（置く速さ）が変わります。ハンデ欄の「AIの速度」は
         目標ppsの倍率で、40〜100%で遅く、120%・150%・200%で速くできます
         （探索の深さはレベルのまま。次の再戦から反映）。
@@ -4835,7 +4871,7 @@
         PNG保存・画像コピー・共有（対応端末のみ）ができます。
         画像の長押しでも保存できる場合があります。</li>
         <li><b>プリセット:</b> メニューの「💾 プリセット」で、ルール・カスタム・
-        ハンデ・自動調整・観戦速度・先勝数などの組み合わせを名前付きで保存して切り替えられます。
+        ハンデ・自動調整・観戦速度・先勝数・相手AIエンジンなどの組み合わせを名前付きで保存して切り替えられます（旧プリセットはエンジンを変更しません）。
         選択中のプリセットは「複製」で別名コピーを作れ、名前欄に新しい
         名前を入れて「名前変更」を押すと内容そのままで名前だけ変えられます
         （既にある名前へは変更できません）。
@@ -5031,7 +5067,7 @@
         鳴っているBGMと再生状態、無音のときはその理由
         （ミュート／効果音OFF／音量0／BGMなし）が出ます。</li>
         <li><b>対戦前確認・クイック設定・ヘルプ検索:</b> メニューの
-        「📋 対戦前確認」で、次の対戦のルール・AIレベル・ハンデ・
+        「📋 対戦前確認」で、次の対戦のルール・AIレベル・AIエンジン・ハンデ・
         カスタム（初期値との差分）をまとめて確認してから、そのまま
         再戦を始められます。見出しの下に「このまま開始できます／
         未反映の設定あり」「初期値から変更N件」の要点が出て、
@@ -5042,9 +5078,9 @@
         勝ち上がりの次レベル・練習盤面・日替わり・
         友達対戦・棋譜再生中は、実際に始まる条件とボタンの意味も表示します。
         メニュー最上段の「⚡ クイック設定」では
-        ルール・AIレベル・モード、効果音・BGMの音量、ミュート、テーマ、文字サイズを
+        ルール・AIレベル・AIエンジン・モード、効果音・BGMの音量、ミュート、テーマ、文字サイズを
         すぐ変えられます（下の各欄・操作設定の表示・音と同期します。
-        ルールとモードは次の再戦から、AIレベルはAI対戦中なら次の手から反映され、
+        ルールとモードは次の再戦から、AIレベルとAIエンジンはAI対戦中なら次の手から反映され、
         現在の対戦と食い違う間はその注記が出ます）。音量スライダーの横には
         いまの音の短い状態（ミュート中／効果音OFF／BGMなし／BGM再生中など）も
         出るので、鳴らない理由がその場で分かります。
@@ -5071,8 +5107,10 @@
         書き込まれず、別の棋譜を開く／再生を終了すると消えます）。
         読み込んだ棋譜の条件・結果・手数と攻撃量はパネルの
         情報行に出ます。
-        対戦中にAIレベルを変えた場合は、その変更も棋譜に記録され、
-        再生中に同じタイミングで反映されます（実況にも出ます）。</li>
+        対戦の開始条件（相手AIエンジンを含む）は棋譜と対戦履歴に記録されます。
+        対戦中にAIレベルやAIエンジンを変えた場合は、その変更も棋譜に記録され、
+        再生中に同じタイミングで反映されます（実況にも出ます）。
+        エンジン欄がない旧棋譜・旧履歴は自動（ルール連動）として扱います。</li>
         <li><b>対戦履歴:</b> 終了した対戦は直近20戦まで自動で記録され（この端末に保存）、
         「▶ 棋譜再生」パネルの一覧から結果確認・そのまま再生・棋譜の
         保存・削除ができます（練習盤面・チュートリアル・一人用は除く。
@@ -5149,8 +5187,13 @@
         受ける予定のおじゃま（赤ゲージ）を先に打ち消すこと。
         相手の攻撃を受ける前に消せば、その分を打ち消せます。</li>
         <li><b>用語集・おじゃま・せり上がり:</b> 相手の攻撃で自分の盤面の下から
-        せり上がってくる、穴が1つ空いた段のこと。消去なしで置くと
-        赤ゲージの分だけせり上がります。</li>
+        せり上がってくる、穴が1つ空いた段のこと。Techmino準拠では
+        消去なしで置くと赤ゲージの分だけせり上がり、ぷよテト2準拠では
+        RENが繋がっている間も、相殺しきれない分が置くたびに上がります。
+        せり上がり可能になるまでの速さは
+        カスタムの「おじゃま速度（garbageSpeed、初期2）」と
+        「せり上がり速度（pushSpeed、初期5）」で変えられます
+        （初期値はTechmino対戦と同じです）。</li>
         <li><b>用語集・掘り:</b> せり上がったおじゃまの穴を掘り下げて
         消していくこと。盤面が高いときの立て直しです。</li>
         <li><b>用語集・井戸:</b> テトリス用に1列だけ空けておく形。
@@ -5348,6 +5391,15 @@
       <option value="6">Lv6 最強</option>
     </select>
     <span id="welcomeLevelNote">同じミノ順で対戦</span>
+    <span class="welcomePair" id="welcomeAiEnginePair"><label
+      for="welcomeAiEngine">AIエンジン</label>
+    <select id="welcomeAiEngine"
+      title="AI対戦の相手AIエンジン。自動はルール連動（Techmino=Cold Clear／ぷよテト2=Hoiko）。Cold Clear／Hoiko／自作AIを明示選択できます">
+      <option value="auto" selected>自動（ルール連動）</option>
+      <option value="cc">Cold Clear</option>
+      <option value="hoiko">Hoiko</option>
+      <option value="own">自作AI</option>
+    </select></span>
     <span class="welcomePair" id="welcomeFtPair"><label
       for="welcomeFt">先勝</label>
     <select id="welcomeFt"
@@ -5785,7 +5837,8 @@
     ホストの、棋譜再生では棋譜のBGMに追従します。大きな効果音の
     瞬間はBGMが自動で下がります（ダッキング）。
     盤面横のゲージは溜まっているおじゃま段数（1段ごとに区切り線）で、明るい赤が
-    「次に消去なしでロックしたらせり上がる分」、橙が「猶予中でまだ上がらない分」
+    「次にロックしたらせり上がる分（Techmino準拠では消去なしで置いたときだけ。
+    ぷよテト2準拠ではREN中も相殺しきれない分が上がる）」、橙が「猶予中でまだ上がらない分」
     です。攻撃行の「予告N（明A・猶B・次X秒）」でも同じ内訳と次の
     猶予明け時刻が読めます。自分の猶予中は残り秒数が出て、せり上がり可能が6段以上になると
     ゲージ上端と盤面枠が赤く警告します。RENバッジには次に消したときの
@@ -6006,11 +6059,11 @@
     <details class="subBox">
     <summary>おじゃま（速度・穴・猶予・上限）</summary>
     <div class="setGrid">
-<label>おじゃま速度（garbageSpeed） <select data-custom="garbageSpeed"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="15">15</option></select> <span class="unit">初期1（大きいほど、送られたおじゃまがせり上がり可能になるまでのカウントダウンが速く減ります）</span></label>
-<label>せり上がり速度（pushSpeed） <select data-custom="pushSpeed"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="15">15</option></select> <span class="unit">初期3（大きいほど、せり上がりの表示が速くなります）</span></label>
+<label>おじゃま速度（garbageSpeed） <select data-custom="garbageSpeed"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="15">15</option></select> <span class="unit">初期2（Techmino対戦の初期値。大きいほど、送られたおじゃまがせり上がり可能になるまでのカウントダウンが速く減ります）</span></label>
+<label>せり上がり速度（pushSpeed） <select data-custom="pushSpeed"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="15">15</option></select> <span class="unit">初期5（Techmino対戦の初期値。大きいほど、せり上がりの表示が速くなります）</span></label>
 <label>穴が変わる確率（garbageHoleChange） <select data-custom="garbageHoleChange"><option value="-1">現行</option><option value="0">0%</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="30">30%</option><option value="35">35%</option><option value="40">40%</option><option value="45">45%</option><option value="50">50%</option><option value="55">55%</option><option value="60">60%</option><option value="65">65%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select> <span class="unit">1段ごとに穴位置が変わる確率。初期は現行（1回の攻撃内は同じ列、攻撃が分かれれば穴も分かれる）。0%でせり上がる全段が同じ列、100%で毎段穴が変わる</span></label>
 <label>おじゃま発生までの猶予（garbageDelay） <select data-custom="garbageDelay"><option value="0">0</option><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option><option value="120">120</option><option value="180">180</option><option value="240">240</option><option value="300">300</option><option value="600">600</option></select> <span class="unit">フレーム（初期0。攻撃で送られたおじゃまがせり上がり可能になるまでの追加の猶予で、garbageSpeed/pushSpeedの遅延に加算。60f=1秒）</span></label>
-<label>一度にせり上がる上限（garbageRiseLimit） <select data-custom="garbageRiseLimit"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="12">12</option><option value="15">15</option><option value="20">20</option><option value="Infinity">∞</option></select> <span class="unit">段/回（初期∞＝上限なし。超えた分は残り、次に消去なしでロックしたときに上がる）</span></label>
+<label>一度にせり上がる上限（garbageRiseLimit） <select data-custom="garbageRiseLimit"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="12">12</option><option value="15">15</option><option value="20">20</option><option value="Infinity">∞</option></select> <span class="unit">段/回（初期∞＝上限なし。超えた分は残り、次のロックで上がる。Techmino準拠では消去なしロックのときだけ）</span></label>
     </div>
     </details>
     <details class="subBox">
@@ -6035,7 +6088,8 @@
     簡易ループです。盤面幅が10でない・高さ31以上・holdModeがhold以外・
     holdCountが1以外・
     （Techmino準拠で）sequenceがbag/bagES以外の場合、Cold Clear/Hoikoが
-    対応できないため自作AIにフォールバックし、その旨を表示します。
+    対応できないため、理由を表示して自作AIにフォールバックします
+    （相手AIエンジンが自作AIの場合はフォールバックではなく明示選択どおりです）。
     勝率モデルは10×20前提のため、カスタム盤面では下部20段・中央10列で近似します。
     一人用モード（40ライン／2分アタック／掘り練習）では、eventSet・missionの
     達成判定とハンデは効かず、モードの目標が優先されます（周期おじゃま等の
@@ -6053,8 +6107,10 @@
     sendTime（スピン20+火力×20、mini+60、テトリス60/B2B80/B3B100、通常消し20+火力×20、
     コンボ+25×連続数、パフェ+120・半パフェ+60フレーム）のカウントダウンがあり、
     毎フレームgarbageSpeedずつ減って0になってからせり上がり可能になります
-    （相殺はカウントダウン中でもできます）。</p>
-    <p><b>AIはCold Clearです。</b>180度回転フォーク込みのCold Clear本体を
+    （相殺はカウントダウン中でもできます）。おじゃま速度garbageSpeed初期2・
+    せり上がり速度pushSpeed初期5はTechmino対戦（オンライン部屋）の初期値で、
+    テトリス（sendTime60）は約30フレームでせり上がり可能になります。</p>
+    <p><b>AIエンジンが自動のとき、AIはCold Clearです。</b>明示選択でHoiko（180°回転・全ミノスピン・小数火力を理解しない制約付き）や自作AIとも対戦できます。180度回転フォーク込みのCold Clear本体を
     WebAssembly化したもの（237KB、importなし）を埋め込み、Web Workerで実行します
     （NEXT6読み・ホールド・bag推測・相殺待ちpending入力込み）。常駐木を手ごとに
     前進させ、おじゃま受領や配置不一致のときは盤面を再同期します。レベルは
@@ -6098,7 +6154,9 @@
     <p>10×20盤面、7-bag（初手はS/Z/O以外。カスタムでsequenceを初期値bagのままにした場合もbagESとして開始し、his等へ変えた場合はその指定が優先されます）、ホールド1回、NEXT5表示（nextCount変更時はその数）、ゴースト、SRSキック（<b>180度回転・ospinなし</b>。180ボタンは表示されません）。
     自分とAIは<b>同じseed＝同じミノ順</b>で開始します。おじゃまは相殺あり、初期設定では1回の攻撃で送る行は穴位置を共有します
     （カスタムの「穴が変わる確率」で0〜100%に変更可。0%ではせり上がる全段が同じ列になります）。
-    消去なしでロックしたときに溜まったおじゃまがせり上がります。火力・Tスピン判定は
+    溜まったおじゃまは、RENが繋がっている間もロックのたびに、
+    相殺しきれなかった分がせり上がります（本家仕様。シングル等の
+    火力0の消去では相殺なしでそのまま上がります）。火力・Tスピン判定は
     ぷよぷよテトリス2（対テトリス／TvT）・ガイドライン準拠です。
     ハンドリング初期値はガイドライン標準のDAS10フレーム・ARR2フレーム・ARE6フレーム・
     ロック遅延30フレーム・接地リセット15回まで
@@ -6109,7 +6167,7 @@
     レベルアップ時はSPEED UP表示）。カスタムでdropを初期値60以外に変えた場合はそちらが
     優先され、eventSet使用時も加速しません。カスタムの「ぷよテト2重力加速」を
     OFFにしても無効化できます。</p>
-    <p><b>AIはHoiko移植です。</b>souta-lab/attax 同梱のビルド済みWASM（72KB）と
+    <p><b>AIエンジンが自動のとき、AIはHoiko移植です。</b>明示選択でCold Clear（180°なし・NEXT5条件）や自作AIとも対戦できます。souta-lab/attax 同梱のビルド済みWASM（72KB）と
     重み4組（we/wo/wd/wr）を埋め込み、Web Workerで実行します（NEXT2読み・ホールド・
     相殺待ち判断込み）。レベルはビーム幅／深さ／時間予算／手間隔（目標pps）で調整します:
     Lv0=幅5・深さ5・0.35pps、Lv1=幅10・深さ7・0.6pps、Lv2=幅30・深さ10・1.0pps、
@@ -6144,8 +6202,9 @@
     <p class="dim">ルールはツールバーの「ルール」で切り替えられ、選択はこの端末に保存されます。
     切り替えても対戦は始まらず、次の再戦（「設定を反映して再戦」を含む）から
     新しいルールとAIに切り替わります
-    （Techmino準拠=Cold Clear、ぷよテト2準拠=Hoiko移植。初期化失敗時は自作AIへ
-    フォールバックして表示します）。火力表示・統計も選択中ルールに従います。
+    （AIエンジン自動ではTechmino準拠=Cold Clear、ぷよテト2準拠=Hoiko移植。
+    明示選択したエンジンはルールを変えてもそのまま使われ、初期化失敗時は
+    自作AIへフォールバックして表示します）。火力表示・統計も選択中ルールに従います。
     自作AIは「到達可能な全配置（スピン・スライド含む）を列挙→評価関数＋
     ビームサーチで数手先まで読む」方式です。</p>
   </details>
@@ -6731,7 +6790,8 @@ function applyPlacement(mask, pl, state, rule){
   var offAtk = res.atk >= 1 ? Math.min(pending, res.atk) : 0;
   pending -= offAtk;
   var sent = res.atk - offAtk;
-  if (cc === 0 && pending >= 1){
+  /* ぷよテト2準拠はREN中も、相殺しきれない分がロックごとに上がる */
+  if ((cc === 0 || rule === 'ppt2') && pending >= 1){
     // おじゃま受領をシミュレート（穴は一番低い列と仮定）。
     // 80周目監査: 実ロックのinsertGarbage同様1回はH段まで。
     // 超えた分をそのまま積むとmaskがH行を超え、探索がnullを返して
@@ -7639,6 +7699,8 @@ function fullMask(){ return (1 << W) - 1; }
 /* ================= カスタムゲーム設定 =================
    Techmino本家 parts/scenes/customGame.lua の設定項目を対戦（自分+AI）用に
    移植したもの。デフォルトは現行の対戦初期値（gameEnv0.lua準拠＋ARE）。
+   おじゃま速度garbageSpeed=2・せり上がり速度pushSpeed=5はTechmino対戦
+   （オンライン部屋ROOMENV）の初期値（本家カスタム初期値1・3ではない）。
    drop/lock/wait/easyFresh/freshLimit/holdCount/nextCount は操作設定
    （SETTINGS）と共通で、変更すると両パネルに反映される。
    変更しても対戦は始まらず、保存だけされて次の再戦から反映される
@@ -7659,7 +7721,7 @@ var CUSTOM_DEFAULTS = {
   sequence:'bag', deepDrop:false, ospin:true, bone:false,
   bufferLimit:Infinity, heightLimit:Infinity, lockout:false,
   life:0, fineKill:false, finesseError:false, b2bKill:false,
-  garbageSpeed:1, pushSpeed:3,
+  garbageSpeed:2, pushSpeed:5,
   garbageHoleChange:-1, garbageDelay:0, garbageRiseLimit:Infinity,
   ppt2GravAccel:true,
   eventSet:'X', mission:'none', missionKill:false,
@@ -7705,15 +7767,22 @@ var CUSTOM_CHOICES = {
 var CUSTOM_BOOL_KEYS = ['easyFresh','infHold','phyHold','deepDrop','ospin',
   'bone','lockout','fineKill','finesseError','b2bKill','missionKill',
   'ppt2GravAccel'];
-function sanitizeCustom(src){
+function sanitizeCustom(src, opts){
   var out = {}, k;
   for (k in CUSTOM_DEFAULTS) out[k] = CUSTOM_DEFAULTS[k];
   /* lock/freshLimitをユーザーが明示指定したかどうか。ぷよテト2では
      未指定ならガイドライン初期値（lock30f・リセット15回）を使い、
      カスタム／操作設定で指定した場合はそちらを優先する。
      _explicitの無い旧保存値は、初期値と違う場合だけ指定とみなす
-     （旧初期値lock60・freshLimit∞のままなら未指定として移行する） */
-  out._explicit = { lock:false, freshLimit:false };
+     （旧初期値lock60・freshLimit∞のままなら未指定として移行する）。
+     speedV2はおじゃま速度・せり上がり速度の初期値をTechmino対戦の
+     garbageSpeed=2・pushSpeed=5へ移行済み（または明示選択）という印。
+     印の無い旧保存値で旧初期値の組み合わせ（1と3）のままなら新初期値へ
+     移行し、旧初期値でない組み合わせは意図的な変更として保持する。
+     移行後は印が付くため、後から意図的に1と3へ戻すこともできる。
+     棋譜再生・友達対戦（ホスト設定）では記録・送信された値をそのまま
+     使うため、呼び出し側がkeepLegacySpeedsで移行を止める（印は付ける） */
+  out._explicit = { lock:false, freshLimit:false, speedV2:true };
   if (!src || typeof src !== 'object') return out;
   Object.keys(CUSTOM_CHOICES).forEach(function(key){
     var v = src[key];
@@ -7749,6 +7818,17 @@ function sanitizeCustom(src){
       src.lock !== CUSTOM_DEFAULTS.lock;
     out._explicit.freshLimit = src.freshLimit !== undefined &&
       src.freshLimit !== Infinity && src.freshLimit !== 'Infinity';
+  }
+  /* 旧初期値（garbageSpeed=1・pushSpeed=3）のまま未変更の保存設定だけ
+     Techmino対戦の初期値（2・5）へ移行する。片方でも変えた組み合わせと、
+     speedV2の印がある明示選択はそのまま保持する。項目自体が省略された
+     プリセット等は上の初期値補完で新初期値になる */
+  var speedV2Done = !!(src._explicit &&
+    typeof src._explicit === 'object' && src._explicit.speedV2);
+  if (!speedV2Done && !(opts && opts.keepLegacySpeeds) &&
+      src.garbageSpeed === 1 && src.pushSpeed === 3){
+    out.garbageSpeed = CUSTOM_DEFAULTS.garbageSpeed;
+    out.pushSpeed = CUSTOM_DEFAULTS.pushSpeed;
   }
   return out;
 }
@@ -9345,9 +9425,10 @@ function spectateSwapValues(left, right){
     right:{ level:sanitizeAiLevel(left && left.level, 6),
             engine:sanitizeAiEngine(left && left.engine) } };
 }
-/* 観戦（AI対AI）の左右エンジン選択。通常のAI対戦は従来どおり
-   ルール連動（Techmino=Cold Clear／ぷよテト2=Hoiko）で、選択欄は
-   観戦専用。'auto'はルール連動、'cc'/'hoiko'/'own'は明示指定。
+/* AIエンジン選択（AI対戦・勝ち上がりの相手と、観戦の左右）。
+   デフォルトは自動＝ルール連動（Techmino=Cold Clear／
+   ぷよテト2=Hoiko）。'auto'はルール連動、'cc'/'hoiko'/'own'は
+   明示指定で、AI対戦でも自作AI等を相手に選べる。
    ルールとエンジンが食い違う組み合わせも黙って差し替えず、
    制約を明示した上でそのエンジンで動かす:
    - ぷよテト2でCold Clear: 180°なし・NEXT5・SRS条件で探索
@@ -9386,11 +9467,27 @@ function aiEngineConstraintNote(sel, rule){
   return '';
 }
 /* そのプレイヤーが実際に使うエンジン（'cc'|'hoiko'|'own'）。
-   観戦以外は選択によらずルール連動に固定する */
+   観戦は左右それぞれ、AI対戦・勝ち上がりは相手（players[1]）の
+   選択を使う。一人用・友達対戦の相手はAIではないので自動扱い */
 function aiEngineFor(m, p){
   if (!m) return 'own';
-  var sel = m.spectate && p ? p.aiEngine : 'auto';
+  var sel = 'auto';
+  if (m.spectate && p) sel = p.aiEngine;
+  else if (!m.solo && !m.online && !m.replayOnline && p &&
+           m.players && p === m.players[1])
+    sel = p.aiEngine !== undefined && p.aiEngine !== null
+      ? p.aiEngine : m.aiEngine;
   return resolvedAiEngine(sel, m.rule);
+}
+function matchInitialAiEngine(m){
+  if (m && m.spectate){
+    var spInit = matchInitialSpectate229(m);
+    return spInit ? spInit.rightEngine : 'auto';
+  }
+  if (m && m.replay && m.replay.aiEngine !== undefined &&
+      m.replay.aiEngine !== null)
+    return sanitizeAiEngine(m.replay.aiEngine);
+  return sanitizeAiEngine(m && m.aiEngine);
 }
 /* 154周目追加指示: AIvsAI（観戦）はデフォルトで最高レベル。
    左右とも未保存時はLv6。右AIレベルはAI対戦のAIレベルとは
@@ -9398,6 +9495,8 @@ function aiEngineFor(m, p){
 var SPECTATE_LEFT = { level:6, speed:1, engine:'auto' };
 var SPECTATE_RIGHT_LEVEL = 6;
 var SPECTATE_RIGHT_ENGINE = 'auto';
+/* AI対戦・勝ち上がりの相手AIエンジン（デフォルト自動） */
+var AI_ENGINE = 'auto';
 try {
   var savedSpectate = TB_STORE.getItem('tetorisubot-spectate-v1');
   if (savedSpectate){
@@ -9408,6 +9507,7 @@ try {
       engine:sanitizeAiEngine(sp && sp.engine) };
     SPECTATE_RIGHT_LEVEL = sanitizeAiLevel(sp && sp.rightLevel, 6);
     SPECTATE_RIGHT_ENGINE = sanitizeAiEngine(sp && sp.rightEngine);
+    AI_ENGINE = sanitizeAiEngine(sp && sp.aiEngine);
   }
 } catch(e){}
 function saveSpectateLeft(){
@@ -9416,7 +9516,8 @@ function saveSpectateLeft(){
       level:SPECTATE_LEFT.level, speed:SPECTATE_LEFT.speed,
       engine:sanitizeAiEngine(SPECTATE_LEFT.engine),
       rightLevel:sanitizeAiLevel(SPECTATE_RIGHT_LEVEL, 6),
-      rightEngine:sanitizeAiEngine(SPECTATE_RIGHT_ENGINE) }));
+      rightEngine:sanitizeAiEngine(SPECTATE_RIGHT_ENGINE),
+      aiEngine:sanitizeAiEngine(AI_ENGINE) }));
   } catch(e){}
 }
 function aiLevelFor(match, p){
@@ -9469,18 +9570,22 @@ function applyAiChangeToMatch(m, side, kind, value, opts){
   if (!m || !m.players || !m.players[0] || !m.players[1]) return false;
   side = side === 0 ? 0 : 1;
   /* 旧棋譜の性格変更イベント（kind='personality'）は無視する。
-     エンジン変更は観戦専用（通常AI対戦はルール連動のまま） */
+     エンジン変更は観戦の左右と、AI対戦・勝ち上がりの相手
+     （side1）だけ。一人用・友達対戦では相手AIがいない */
   if (kind !== 'level' && kind !== 'engine') return false;
   if (side === 0 && !m.spectate) return false;
-  if (kind === 'engine' && !m.spectate) return false;
+  if (kind === 'engine' && !m.spectate &&
+      (m.solo || m.online || m.replayOnline)) return false;
   var p = m.players[side];
   var prev;
   if (kind === 'engine'){
     value = sanitizeAiEngine(value);
     prev = sanitizeAiEngine(p.aiEngine);
     p.aiEngine = value;
-    if (side === 0) m.spectate.leftEngine = value;
-    else m.spectate.rightEngine = value;
+    if (m.spectate){
+      if (side === 0) m.spectate.leftEngine = value;
+      else m.spectate.rightEngine = value;
+    } else if (side === 1) m.aiEngine = value;
   } else {
     value = sanitizeAiLevel(value);
     prev = p.aiLevel;
@@ -9493,10 +9598,16 @@ function applyAiChangeToMatch(m, side, kind, value, opts){
   }
   if (typeof document !== 'undefined'){
     var sel = document.getElementById(kind === 'engine'
-      ? (side === 0 ? 'spectateLeftEngine' : 'spectateRightEngine')
+      ? (m.spectate
+          ? (side === 0 ? 'spectateLeftEngine' : 'spectateRightEngine')
+          : 'aiEngine')
       : (side === 0 ? 'spectateLevel'
          : m.spectate ? 'spectateRightLevel' : 'aiLevel'));
     if (sel) sel.value = String(value);
+    if (kind === 'engine' && !m.spectate){
+      var welcomeEngSync = document.getElementById('welcomeAiEngine');
+      if (welcomeEngSync) welcomeEngSync.value = String(value);
+    }
   }
   if (prev === value) return false;
   /* 114周目監査: 出現待ち（ARE・レベル間隔）中に条件が変わったら、
@@ -9581,9 +9692,24 @@ function syncSpectateUI(){
   }
   var aiGrp = document.getElementById('aiLevelGrp');
   if (aiGrp) aiGrp.hidden = !!show;
+  var aiEngGrp = document.getElementById('aiEngineGrp');
+  if (aiEngGrp) aiEngGrp.hidden = !!show;
+  var aiEngEl = document.getElementById('aiEngine');
+  if (aiEngEl){
+    /* 棋譜再生中は再生中の対戦のエンジンを表示して変更不可。
+       終了すると保存済み選択（AI_ENGINE）に戻る */
+    aiEngEl.value = replay && typeof match !== 'undefined' && match &&
+        !match.spectate
+      ? sanitizeAiEngine(match.aiEngine)
+      : sanitizeAiEngine(AI_ENGINE);
+    aiEngEl.disabled = !!replay;
+  }
   var quickLvText = document.getElementById('quickAiLevelText');
   if (quickLvText)
     quickLvText.textContent = show ? '右AIレベル' : 'AIレベル';
+  var quickEngText = document.getElementById('quickAiEngineText');
+  if (quickEngText)
+    quickEngText.textContent = show ? '右AIエンジン' : 'AIエンジン';
   var spd = document.getElementById('spectateSpeed');
   if (spd){ spd.value = String(sanitizeSpectateSpeed(SPECTATE_LEFT.speed));
             spd.disabled = !!replay; }
@@ -10680,7 +10806,7 @@ function aiFeelText(level, rule, handicap, engineSel){
     ? '探索量を絞っているのでミスが混ざる' +
       '（自作AI時は上位' + cfg.pickTop + '候補からランダム）'
     : 'ほぼ最良手を選ぶ';
-  /* 154周目監査: 観戦でエンジンを明示選択しているときは
+  /* エンジンを明示選択しているときは
      ルール連動の説明（Techmino=Cold Clear等）が実際の
      エンジンと食い違うため、選択中のエンジン名を出す */
   var engineNote = engineSel !== undefined && engineSel !== null &&
@@ -10725,6 +10851,28 @@ function autoAdjustPreviewText(mode, level, handicap, streak){
 }
 function refreshAiGuide(){
   if (typeof document === 'undefined') return;
+  /* 相手AIエンジン欄の横の注記（制約・自作AIフォールバック理由） */
+  var engNoteEl = document.getElementById('aiEngineNote');
+  if (engNoteEl){
+    var engRuleNote = typeof currentRule !== 'undefined'
+      ? currentRule : 'techmino';
+    var engSelNote = sanitizeAiEngine(AI_ENGINE);
+    var engFbNote = typeof CUSTOM !== 'undefined' &&
+        typeof customAIFallbackReason === 'function'
+      ? customAIFallbackReason(CUSTOM, engRuleNote) : '';
+    var engConstraint = aiEngineConstraintNote(engSelNote, engRuleNote);
+    engNoteEl.textContent =
+      engFbNote && resolvedAiEngine(engSelNote, engRuleNote) !== 'own'
+        ? '現在のカスタム（' + engFbNote + '）は' +
+          aiEngineName(resolvedAiEngine(engSelNote, engRuleNote)) +
+          '非対応のため、自作AIで対戦します'
+        : engConstraint
+          ? aiEngineLabel(engSelNote, engRuleNote) + '：' + engConstraint
+          : engSelNote === 'own'
+            ? '自作AIと対戦します'
+            : '自動＝' + (engRuleNote === 'ppt2'
+                ? 'ぷよテト2準拠はHoiko' : 'Techmino準拠はCold Clear');
+  }
   var feelEl = document.getElementById('aiFeelNote');
   var autoEl = document.getElementById('autoAdjustNote');
   if (!feelEl && !autoEl) return;
@@ -10790,13 +10938,23 @@ function refreshAiGuide(){
     } else if (online){
       text = '友達対戦ではAI・ハンデは効きません' +
         '（AI対戦用の設定: ' +
-        aiFeelText(level, rule, handicap) + '）';
+        aiFeelText(level, rule, handicap, AI_ENGINE) + '）';
     } else if (solo){
       text = modeLabel(mode) + 'ではAI相手・ハンデは効きません' +
         '（AI対戦に戻すと ' +
-        aiFeelText(level, rule, handicap) + '）';
+        aiFeelText(level, rule, handicap, AI_ENGINE) + '）';
     } else {
-      text = aiFeelText(level, rule, handicap);
+      text = aiFeelText(level, rule, handicap, AI_ENGINE);
+      var guideConstraint = aiEngineConstraintNote(AI_ENGINE, rule);
+      var guideFb = typeof CUSTOM !== 'undefined' &&
+          typeof customAIFallbackReason === 'function'
+        ? customAIFallbackReason(CUSTOM, rule) : '';
+      if (guideFb && resolvedAiEngine(AI_ENGINE, rule) !== 'own')
+        text += '（現在のカスタムは' +
+          aiEngineName(resolvedAiEngine(AI_ENGINE, rule)) +
+          '非対応のため自作AIにフォールバック：' + guideFb + '）';
+      else if (guideConstraint)
+        text += '（' + guideConstraint + '）';
     }
     feelEl.innerHTML = '<b>体感ガイド</b> ';
     feelEl.appendChild(document.createTextNode(text));
@@ -11224,6 +11382,8 @@ function sanitizePreset(src){
     /* 観戦エンジン（左右）。旧プリセットはnullで現在の選択を変えない */
     spectateLeftEngine:optEngine258(src.spectateLeftEngine),
     spectateRightEngine:optEngine258(src.spectateRightEngine),
+    /* AI対戦の相手エンジン。旧プリセットはnullで現在の選択を変えない */
+    aiEngine:optEngine258(src.aiEngine),
     /* 観戦右AIレベル（AI対戦のaiLevelとは別）。旧プリセットは
        nullで、観戦プリセット読込時は旧来どおりaiLevelを右に使う */
     spectateRightLevel:optLevel258(src.spectateRightLevel),
@@ -11267,7 +11427,10 @@ function savePresetsList(list){
 function presetSummary(pr){
   if (!pr) return '';
   var parts = [pr.rule === 'ppt2' ? 'ぷよテト2準拠' : 'Techmino準拠'];
-  parts.push(pr.mode === 'vs' ? 'AI対戦 Lv' + pr.aiLevel
+  parts.push(pr.mode === 'vs'
+    ? 'AI対戦 ' + aiEngineLabel(
+        pr.aiEngine === null || pr.aiEngine === undefined
+          ? AI_ENGINE : pr.aiEngine, pr.rule) + ' Lv' + pr.aiLevel
     : pr.mode === 'aivs'
       ? 'AI対AI観戦 左' + aiEngineLabel(
           pr.spectateLeftEngine === null ? SPECTATE_LEFT.engine
@@ -11325,6 +11488,8 @@ function presetDetailText(pr){
     if (pr.spectateSpeed === null) keep.push('観戦速度');
     if (pr.spectateLeftEngine === null) keep.push('左AIエンジン');
     if (pr.spectateRightEngine === null) keep.push('右AIエンジン');
+    if (pr.aiEngine === null || pr.aiEngine === undefined)
+      keep.push('AI対戦エンジン');
     if (keep.length)
       parts.push(keep.join('・') + 'は変更なし（旧形式）');
   } else {
@@ -11344,6 +11509,13 @@ function presetDetailText(pr){
     if (spectateParts.length)
       parts.push('観戦設定（' + spectateParts.join('・') + '）も含む');
   }
+  if (pr.mode === 'vs' &&
+      (pr.aiEngine === null || pr.aiEngine === undefined))
+    parts.push('AIエンジンは変更なし（旧形式）');
+  if (pr.mode === 'aivs' && pr.aiEngine !== null &&
+      pr.aiEngine !== undefined)
+    parts.push('AI対戦エンジン「' +
+      aiEngineLabel(pr.aiEngine, pr.rule) + '」も含む');
   if (pr.mode !== 'opener' && pr.opener)
     parts.push('オープナー選択「' + OPENER_TEMPLATES[pr.opener].name +
       '」も含む');
@@ -11412,6 +11584,8 @@ function preMatchSummaryRows(){
   if (!(aiLevel >= 0 && aiLevel <= 6)) aiLevel = 3;
   var mode = backup ? sanitizeMode(backup.mode) : currentMode;
   var rule = backup ? backup.currentRule : currentRule;
+  var aiEnginePre = backup && backup.aiEngine !== undefined
+    ? sanitizeAiEngine(backup.aiEngine) : sanitizeAiEngine(AI_ENGINE);
   var custom = sanitizeCustom(backup ? backup.custom : CUSTOM);
   var handicap = sanitizeHandicap(backup ? backup.handicap : HANDICAP);
   var curMatch = !replay && typeof match !== 'undefined' ? match : null;
@@ -11444,11 +11618,12 @@ function preMatchSummaryRows(){
     : '📅日替わり ' + daily.date);
   if (contexts.length) modeText += '（' + contexts.join('・') + '）';
   var aiText = mode === 'vs'
-    ? tournamentActive
-      ? 'Lv' + TOURNAMENT.nextLevel
-      : tournamentRetry
-        ? 'Lv0（再挑戦）／Lv' + aiLevel + '（通常再戦）'
-        : 'Lv' + aiLevel
+    ? aiEngineLabel(aiEnginePre, rule) + ' ' +
+      (tournamentActive
+        ? 'Lv' + TOURNAMENT.nextLevel
+        : tournamentRetry
+          ? 'Lv0（再挑戦）／Lv' + aiLevel + '（通常再戦）'
+          : 'Lv' + aiLevel)
     : mode === 'aivs'
       ? '左 ' + aiEngineLabel(SPECTATE_LEFT.engine, rule) +
         ' Lv' + SPECTATE_LEFT.level +
@@ -11462,7 +11637,8 @@ function preMatchSummaryRows(){
   var customText = diff.text +
     (diff.look.length ? '（' + diff.look.join('・') + '）' : '');
   var fb = customAIFallbackReason(custom, rule);
-  if (fb && !sanitizeSoloMode(mode))
+  if (fb && !sanitizeSoloMode(mode) &&
+      !(mode === 'vs' && resolvedAiEngine(aiEnginePre, rule) === 'own'))
     customText += ' ※自作AIにフォールバック（' + fb + '）';
   var ftText = FT_TARGET ? 'FT' + FT_TARGET : 'なし';
   if (FT_TARGET && (sanitizeSoloMode(mode) || practice || tournamentActive))
@@ -11560,8 +11736,9 @@ var CUSTOM_EXAMPLES = [
     custom:{ drop:180, lock:180, wait:10, garbageDelay:120,
              garbageRiseLimit:4 } },
   { id:'speedy', label:'高速対戦', tag:'対戦',
-    desc:'落下20f・ロック30f・出現0f、せり上がり速度5。テンポの速い短期決戦',
-    custom:{ drop:20, lock:30, wait:0, hang:0, pushSpeed:5 } },
+    desc:'落下20f・ロック30f・出現0f、おじゃま速度2・せり上がり速度5（速度はTechmino対戦の初期値）。テンポの速い短期決戦',
+    custom:{ drop:20, lock:30, wait:0, hang:0,
+             garbageSpeed:2, pushSpeed:5 } },
   { id:'dig', label:'掘り多め', tag:'練習',
     desc:'おじゃま10段から開始＋穴が毎段変わる（100%）。掘りの立て直し練習',
     custom:{ eventSet:'dig_h', garbageHoleChange:100,
@@ -11629,7 +11806,8 @@ function customExampleCustom(id, baseCustom, waitDefault){
   var out = sanitizeCustom(src);
   out._explicit = {
     lock: ex.custom.lock !== undefined,
-    freshLimit: ex.custom.freshLimit !== undefined
+    freshLimit: ex.custom.freshLimit !== undefined,
+    speedV2: true /* 例の速度（省略時は新初期値）を明示選択として保持 */
   };
   return out;
 }
@@ -11732,6 +11910,8 @@ function presetMatchesSettings(src, curSrc){
       pr.spectateLeftEngine !== cur.spectateLeftEngine) return false;
   if (pr.spectateRightEngine !== null &&
       pr.spectateRightEngine !== cur.spectateRightEngine) return false;
+  if (pr.aiEngine !== null && pr.aiEngine !== undefined &&
+      pr.aiEngine !== cur.aiEngine) return false;
   /* 196周目監査: 旧観戦プリセットはaiLevelが右AIレベルとして
      反映されるため、一致判定でもその実効値で比べる（従来は
      右Lvが違っても「適用中」になっていた） */
@@ -11770,6 +11950,12 @@ function presetDiffVsCurrentText(src, curSrc){
     diffs.push('モード 現在' + modeLabel(cur.mode) + '→' + modeLabel(pr.mode));
   if (pr.aiLevel !== cur.aiLevel)
     diffs.push('AIレベル 現在Lv' + cur.aiLevel + '→Lv' + pr.aiLevel);
+  if (pr.aiEngine !== null && pr.aiEngine !== undefined &&
+      pr.aiEngine !== cur.aiEngine)
+    diffs.push('AIエンジン 現在' +
+      (cur.aiEngine === null || cur.aiEngine === undefined ? '未設定'
+        : aiEngineLabel(cur.aiEngine, pr.rule)) +
+      '→' + aiEngineLabel(pr.aiEngine, pr.rule));
   /* 124周目監査: 現在側がnull（未設定）の項目を「現在null」「現在Lvnull」
      「現在バランス（既定値への化け）」と出さない */
   if (pr.ft !== cur.ft)
@@ -11864,6 +12050,7 @@ function currentPresetSettingsSnapshot(){
     spectateSpeed:SPECTATE_LEFT.speed,
     spectateLeftEngine:sanitizeAiEngine(SPECTATE_LEFT.engine),
     spectateRightEngine:sanitizeAiEngine(SPECTATE_RIGHT_ENGINE),
+    aiEngine:sanitizeAiEngine(AI_ENGINE),
     spectateRightLevel:sanitizeAiLevel(SPECTATE_RIGHT_LEVEL, 6),
     autoAdjust:AUTO_ADJUST.mode,
     ft:FT_TARGET, handicap:HANDICAP, custom:CUSTOM
@@ -11997,7 +12184,7 @@ function presetShareCode(src){
   ['spectateLevel','opener','drill',
    'spectateSpeed','autoAdjust',
    'spectateLeftEngine','spectateRightEngine',
-   'spectateRightLevel'].forEach(function(k){
+   'spectateRightLevel','aiEngine'].forEach(function(k){
     if (compact[k] === null) delete compact[k];
   });
   if (compact.custom){
@@ -12008,7 +12195,13 @@ function presetShareCode(src){
     Object.keys(compact.custom).forEach(function(k){
       if (k === '_explicit'){
         var ex = compact.custom._explicit || {};
-        if (!ex.lock && !ex.freshLimit) delete compact.custom._explicit;
+        /* 意図的に旧初期値の組み合わせ（おじゃま速度1・せり上がり速度3）
+           にしたプリセットは、speedV2の印を残さないと読込時に新初期値へ
+           移行してしまうため、その場合だけ印ごと保持する */
+        var legacySpeeds = compact.custom.garbageSpeed === 1 &&
+          compact.custom.pushSpeed === 3;
+        if (!ex.lock && !ex.freshLimit && !legacySpeeds)
+          delete compact.custom._explicit;
         return;
       }
       var def = ruleDefs[k] === Infinity ? 'Infinity' : ruleDefs[k];
@@ -12141,6 +12334,7 @@ function capturePreset(name){
     spectateSpeed:SPECTATE_LEFT.speed,
     spectateLeftEngine:sanitizeAiEngine(SPECTATE_LEFT.engine),
     spectateRightEngine:sanitizeAiEngine(SPECTATE_RIGHT_ENGINE),
+    aiEngine:sanitizeAiEngine(AI_ENGINE),
     spectateRightLevel:sanitizeAiLevel(SPECTATE_RIGHT_LEVEL, 6),
     autoAdjust:AUTO_ADJUST.mode,
     ft:FT_TARGET, handicap:HANDICAP, custom:CUSTOM,
@@ -12288,6 +12482,10 @@ function applyPresetData(src){
       SPECTATE_RIGHT_LEVEL = pr.aiLevel;
     saveSpectateLeft();
   }
+  if (pr.aiEngine !== null && pr.aiEngine !== undefined){
+    AI_ENGINE = sanitizeAiEngine(pr.aiEngine);
+    saveSpectateLeft();
+  }
   if (pr.autoAdjust !== null){
     AUTO_ADJUST = { mode:pr.autoAdjust, streak:0 };
     saveAutoAdjust();
@@ -12383,6 +12581,7 @@ function buildSettingsExport(){
       spectateSpeed:SPECTATE_LEFT.speed,
       spectateLeftEngine:sanitizeAiEngine(SPECTATE_LEFT.engine),
       spectateRightEngine:sanitizeAiEngine(SPECTATE_RIGHT_ENGINE),
+    aiEngine:sanitizeAiEngine(AI_ENGINE),
     spectateRightLevel:sanitizeAiLevel(SPECTATE_RIGHT_LEVEL, 6),
       autoAdjust:AUTO_ADJUST.mode,
       ft:FT_TARGET, handicap:sanitizeHandicap(HANDICAP),
@@ -12577,7 +12776,7 @@ function importSettingsData(data){
     coreSet224('spectateSpeed',
       [0.5,1,1.5,2,3].indexOf(parseFloat(
         coreSrc224.spectateSpeed)) >= 0, coreSrc224.spectateSpeed);
-    ['spectateLeftEngine','spectateRightEngine'].forEach(
+    ['spectateLeftEngine','spectateRightEngine','aiEngine'].forEach(
       function(key){
         coreSet224(key, AI_ENGINES.indexOf(coreSrc224[key]) >= 0,
           coreSrc224[key]);
@@ -13525,7 +13724,8 @@ function applyPlacement(mask, pl, state, rule){
   var offAtk = res.atk >= 1 ? Math.min(pending, res.atk) : 0;
   pending -= offAtk;
   var sent = res.atk - offAtk;
-  if (cc === 0 && pending >= 1){
+  /* ぷよテト2準拠はREN中も、相殺しきれない分がロックごとに上がる */
+  if ((cc === 0 || rule === 'ppt2') && pending >= 1){
     // おじゃま受領をシミュレート（穴は一番低い列と仮定）。
     // 80周目監査: 実ロックのinsertGarbage同様1回はH段まで。
     // 超えた分をそのまま積むとmaskがH行を超え、探索がnullを返して
@@ -18878,7 +19078,8 @@ function reviewBestAttack(match, pre){
              せり上がりシミュレーションが混ざる場面では数えず、
              判定表示側で「未評価」として扱う */
           var holesReliable = !pre.hasGarbage &&
-            !(pre.state.pending >= 1 && child.cc === 0);
+            !(pre.state.pending - child.cancelled >= 1 &&
+              (child.cc === 0 || match.rule === 'ppt2'));
           var bestHolesAfter = holesReliable
             ? countHolesMask(child.mask, null) : null;
           best = { score:score, atk:child.atk, cc:child.cc,
@@ -19926,7 +20127,9 @@ function lockPiece(match, p, autoLock){
      毎フレームgarbageSpeedずつ減って0になってから、消去なしで
      ロックしたときにせり上がる（pushSpeedはせり上がり表示の
      押し上げ速度で、到達遅延ではない）。
-     ぷよテト2は従来換算（初期値で0）のまま。
+     ぷよテト2は従来換算のまま（新初期値garbageSpeed=2・pushSpeed=5でも
+     ceil(30/2)+ceil(30/5)-40<0で遅延0、旧初期値1・3でも0）で、
+     せり上がり可能になった分はREN中でもロックのたびに上がる。
      garbageDelay（発生までの猶予）はその上に加算する（初期0）。 */
   var garbDelay = (rule === 'techmino'
     ? Math.ceil((res.sendTime || 0) /
@@ -19979,10 +20182,15 @@ function lockPiece(match, p, autoLock){
   p.cur = null;
   p.holdLeft = cust.holdCount;
   p.canHold = p.holdLeft > 0;
-  // 消去なしならおじゃまがせり上がる
-  /* Hoikoの相殺待ち（garbageWait）時はこのロックではせり上げない */
+  /* おじゃまのせり上がり: Techmino準拠は消去なしでロックしたときだけ。
+     ぷよテト2準拠は本家どおり、RENが繋がっている間もロックのたびに、
+     その消去の相殺で消しきれなかった分（せり上がり可能になっている分）が
+     せり上がる（シングル等で火力0の消去では相殺なしでそのまま上がる）。
+     旧棋譜の再生（riseOnClear=false）だけ記録当時の旧仕様で再現する。
+     Hoikoの相殺待ち（garbageWait）時はこのロックではせり上げない */
   var garbageRows = 0;
-  if (cc === 0 && pendingTotal(p) >= 1 && !(p.isAI && p.aiGarbageWait))
+  if ((cc === 0 || (rule === 'ppt2' && match.riseOnClear !== false)) &&
+      pendingTotal(p) >= 1 && !(p.isAI && p.aiGarbageWait))
     garbageRows = insertGarbage(match, p) || 0;
   p.aiGarbageWait = false;
   if (p.isAI){
@@ -20120,7 +20328,7 @@ function insertGarbage(match, p){
   /* 34周目: 1回のせり上がりは盤面行数Hまで。超えた分をそのまま
      pushすると盤面がH行より増えて描画・マスク・衝突の前提が壊れる
      （空盤面に50段で50行化を確認）。余りはpendingに残し、
-     次の消去なしロックで続きがせり上がる */
+     次のロック（Techmino準拠では消去なしロック）で続きがせり上がる */
   cap = Math.min(cap, H);
   var batches = [], total = 0, truncated = false, kept = [];
   p.pending.forEach(function(b){
@@ -20268,6 +20476,7 @@ function endMatch(match, loser){
         leftEngine:sanitizeAiEngine(match.spectate.leftEngine),
         rightEngine:sanitizeAiEngine(match.spectate.rightEngine) }
         : null,
+      aiEngine:matchInitialAiEngine(match),
       tournament: match.tournament
         ? { level:match.tournament.level,
             runId:match.tournament.runId } : null,
@@ -20289,8 +20498,10 @@ function endMatch(match, loser){
 function makeMatch(seed, aiLevel, rule, opts){
   opts = opts || {};
   var matchRule = rule || currentRule;
-  var matchCustom = opts.custom ? sanitizeCustom(opts.custom)
-                                : sanitizeCustom(CUSTOM);
+  var matchCustom = opts.custom
+    ? sanitizeCustom(opts.custom,
+        opts.replayPlayback ? { keepLegacySpeeds:true } : null)
+    : sanitizeCustom(CUSTOM);
   /* 72周目監査: カスタム省略で渡されたぷよテト2対戦（友達対戦の
      ホスト設定・旧棋譜等）はガイドライン初期値で補う */
   if (matchRule === 'ppt2' && opts.custom){
@@ -20326,8 +20537,17 @@ function makeMatch(seed, aiLevel, rule, opts){
   /* 観戦では右AIのレベルをmatch本体・プレイヤー・棋譜で一致させる */
   var effectiveAiLevel = matchSpectate ? matchSpectate.rightLevel
                                        : sanitizeAiLevel(aiLevel);
+  /* AI対戦・勝ち上がりの相手エンジン。明示指定（棋譜再生含む）が
+     無ければ現在の選択。一人用・友達対戦では使わないので自動。
+     観戦は右AIエンジンを写す（表示・記録の入口を揃える） */
+  var matchAiEngine = matchSpectate ? matchSpectate.rightEngine
+    : (matchSolo || opts.online) ? 'auto'
+    : opts.aiEngine !== undefined && opts.aiEngine !== null
+      ? sanitizeAiEngine(opts.aiEngine)
+      : sanitizeAiEngine(AI_ENGINE);
   var match = {
-    seed:seed, aiLevel:effectiveAiLevel, rule:matchRule,
+    seed:seed, aiLevel:effectiveAiLevel, aiEngine:matchAiEngine,
+    rule:matchRule,
     solo:matchSolo, soloCleared:false, soloNewRecord:false,
     spectate:matchSpectate, tournament:matchTournament,
     tournamentNote:'',
@@ -20353,6 +20573,8 @@ function makeMatch(seed, aiLevel, rule, opts){
     series:opts.series ? sanitizeSeries(opts.series) : seriesSnapshot(),
     onlineOverSent:false,
     replayPlayback:!!opts.replayPlayback,
+    /* ぷよテト2準拠のREN中せり上がり。旧棋譜再生だけfalseで旧仕様再現 */
+    riseOnClear:opts.riseOnClear !== false,
     replayOnline:!!opts.replayOnline,
     fastForward:false,
     practiceBoards:opts.practiceBoards || null,
@@ -20364,7 +20586,8 @@ function makeMatch(seed, aiLevel, rule, opts){
     holeRng:mulberry32(seed ^ 0x9E3779B9),
     players:[makePlayer(!!matchSpectate, seed), makePlayer(true, seed)],
     replay:{ version:2, seed:seed, rule:matchRule,
-      aiLevel:effectiveAiLevel,
+      riseOnClear:opts.riseOnClear !== false,
+      aiLevel:effectiveAiLevel, aiEngine:matchAiEngine,
       online:!!opts.online, solo:matchSolo,
       custom:null, handicap:null, settings:null, initialBoards:null,
       startedAt:new Date().toISOString(),
@@ -20410,8 +20633,7 @@ function makeMatch(seed, aiLevel, rule, opts){
   match.players[1].aiLevel = effectiveAiLevel;
   match.players[0].aiEngine = matchSpectate
     ? matchSpectate.leftEngine : 'auto';
-  match.players[1].aiEngine = matchSpectate
-    ? matchSpectate.rightEngine : 'auto';
+  match.players[1].aiEngine = matchAiEngine;
   match.players.forEach(function(p){
     p.seqMode = match.custom.sequence;
     p.life = match.custom.life;
@@ -20678,9 +20900,11 @@ function replayInfoText(data){
       ' Lv' + sanitizeAiLevel(spectate.rightLevel, 6));
   else if (data.online) parts.push('友達対戦');
   else if (tournament)
-    parts.push('勝ち上がり Lv' +
+    parts.push('勝ち上がり ' +
+      aiEngineLabel(data.aiEngine, data.rule) + ' Lv' +
       sanitizeAiLevel(tournament.level, 0) + '/6');
-  else parts.push('AI Lv' + sanitizeAiLevel(data.aiLevel));
+  else parts.push('AI ' + aiEngineLabel(data.aiEngine, data.rule) +
+    ' Lv' + sanitizeAiLevel(data.aiLevel));
   if (data.practiceBoards) parts.push('練習盤面');
   var series = (data.series && typeof data.series === 'object')
     ? sanitizeSeries(data.series) : null;
@@ -21068,16 +21292,23 @@ function sanitizeReplayData(data){
   var seed = Number(data.seed);
   if (!isFinite(seed)) return null;
   var rule = data.rule === 'ppt2' ? 'ppt2' : 'techmino';
-  var custom = sanitizeCustom(data.custom);
+  /* 棋譜は記録当時の条件で再生する。おじゃま速度・せり上がり速度が
+     旧初期値（1・3）の棋譜を新初期値（2・5）へ移行すると、
+     せり上がりのタイミングが記録とずれてしまう */
+  var custom = sanitizeCustom(data.custom, { keepLegacySpeeds:true });
   /* 72周目監査: カスタム省略の旧棋譜はルール初期値で補う
      （ぷよテト2でARE4・ロック60に化けないように） */
+  var srcCustom = (data.custom && typeof data.custom === 'object')
+    ? data.custom : {};
   if (rule === 'ppt2'){
-    var srcCustom = (data.custom && typeof data.custom === 'object')
-      ? data.custom : {};
     if (srcCustom.wait === undefined) custom.wait = 6;
     if (srcCustom.lock === undefined) custom.lock = 30;
     if (srcCustom.freshLimit === undefined) custom.freshLimit = 15;
   }
+  /* 速度が省略された旧棋譜は記録当時の旧初期値（1・3）で補う
+     （現行の棋譜はカスタム全項目を記録するため省略されない） */
+  if (srcCustom.garbageSpeed === undefined) custom.garbageSpeed = 1;
+  if (srcCustom.pushSpeed === undefined) custom.pushSpeed = 3;
   var maxFrame = 60 * 60 * 60; /* 1時間分まで */
   function cleanFrame(v){
     v = Math.floor(Number(v));
@@ -21284,6 +21515,7 @@ function sanitizeReplayData(data){
     }
     if (rf !== null)
       result = { winner:data.result.winner, frames:rf,
+                 aiEngine:sanitizeAiEngine(data.result.aiEngine),
                  solo:sanitizeSoloMode(data.result.solo),
                  soloCleared:!!data.result.soloCleared,
                  series:data.result.series
@@ -21375,6 +21607,9 @@ function sanitizeReplayData(data){
       var lv = parseInt(data.aiLevel, 10);
       return isFinite(lv) ? Math.max(0, Math.min(6, lv)) : 3;
     })(),
+    aiEngine:sanitizeAiEngine(data.aiEngine),
+    /* 印の無い旧棋譜は記録当時の旧仕様（消去中は上がらない）で再生 */
+    riseOnClear:data.riseOnClear === true,
     online:online, solo:soloMode,
     /* 138周目監査: 2026-02-99のような実在しない日付を通さない */
     daily:(data.daily && sanitizeDailyKind(data.daily.kind) &&
@@ -21554,9 +21789,10 @@ function startReplayPlayback(data, opts){
         settingsRule:settingsRule, settings:SETTINGS, mode:currentMode,
         aiLevelUI:typeof document !== 'undefined' &&
           document.getElementById('aiLevel')
-          ? document.getElementById('aiLevel').value : null };
+          ? document.getElementById('aiLevel').value : null,
+        aiEngine:sanitizeAiEngine(AI_ENGINE) };
   applyFieldSize(data.custom);
-  CUSTOM = sanitizeCustom(data.custom);
+  CUSTOM = sanitizeCustom(data.custom, { keepLegacySpeeds:true });
   /* 126周目監査: 棋譜のカスタムへ差し替えるのにBGMだけ前の
      曲のままだった（友達対戦のホストBGM追跡と同じく棋譜側の
      曲へ合わせ、終了時に自分の設定へ戻す） */
@@ -21575,11 +21811,13 @@ function startReplayPlayback(data, opts){
     custom:data.custom, handicap:data.handicap, settings:SETTINGS,
     initialBoards:data.initialBoards, solo:data.solo,
     spectate:data.spectate, tournament:data.tournament,
+    aiEngine:sanitizeAiEngine(data.aiEngine),
     practiceBoards:data.practiceBoards
       ? (data.initialBoards || true) : null,
     daily:data.daily || null,
     opener:data.opener, drill:data.drill, series:data.series,
-    replayPlayback:true, replayOnline:data.online && data.exact
+    replayPlayback:true, replayOnline:data.online && data.exact,
+    riseOnClear:data.riseOnClear === true
   });
   match._seriesPre = !!data.seriesPre;
   if (match.solo)
@@ -21806,9 +22044,10 @@ function coachSuggestion(m){
         cancelled:f.child.cancelled, cc:f.child.cc,
         spin:f.child.spin, mini:f.child.mini, pc:f.child.pc,
         combo:f.child.combo, pending:f.child.pending,
-        /* 68周目監査: pendingはせり上がり後の残り（cc=0では
-           1未満）なので、警告判定用に配置前の量も持たせる */
-        pendingBefore:state.pending });
+        /* 68周目監査: pendingはせり上がり後の残り（消去なしでは、
+           ぷよテト2準拠では消去でも1未満）なので、警告判定用に
+           配置前の量も持たせる */
+        pendingBefore:state.pending, rule:m.rule });
     });
   });
   candidates.sort(function(a, b){ return b.total - a.total; });
@@ -22004,7 +22243,8 @@ function coachVerdictText(sug){
   var remain = coachPendingRemain(sug);
   if (remain >= 3)
     return '【注意】おじゃま' + Math.floor(remain) + '段が' +
-      (sug.cc === 0 ? 'せり上がる' : '迫っている');
+      (sug.cc === 0 || sug.rule === 'ppt2' ? 'せり上がる'
+                                           : '迫っている');
   if (sug.cancelled >= 2) return '【守り】';
   if (typeof sug.holesAfter === 'number' &&
       typeof sug.holesBefore === 'number' &&
@@ -22141,7 +22381,7 @@ function coachLines(sug, mode, cur){
   var verdict = coachVerdictText(sug);
   /* 狙いラベル自体が注意のときは同じ警告を繰り返さない */
   if (verdict.indexOf('【注意】') !== 0){
-    if (sug.cc === 0 && remain >= 1)
+    if ((sug.cc === 0 || sug.rule === 'ppt2') && remain >= 1)
       warns.push('※おじゃま' + Math.floor(remain) + '段せり上がる');
     else if (sug.cc > 0 && remain >= 3)
       warns.push('※おじゃま残り' + Math.floor(remain) + '段');
@@ -23003,7 +23243,8 @@ function syncSettingsFromCustom(){
   saveSettings();
 }
 function syncCustomFromSettings(){
-  if (!CUSTOM._explicit) CUSTOM._explicit = { lock:false, freshLimit:false };
+  if (!CUSTOM._explicit)
+    CUSTOM._explicit = { lock:false, freshLimit:false, speedV2:true };
   Object.keys(CUSTOM_SHARED).forEach(function(k){
     var v = SETTINGS[CUSTOM_SHARED[k]];
     if (k === 'lock' || k === 'freshLimit'){
@@ -23071,11 +23312,14 @@ function refreshCustomPanel(){
   var note = document.getElementById('customFallbackNote');
   if (note){
     var reason = customAIFallbackReason(CUSTOM, currentRule);
-    note.textContent = reason
-      ? '現在の設定（' + reason + '）は' +
-        (currentRule === 'ppt2' ? 'Hoiko' : 'Cold Clear') +
-        '非対応のため、自作AIで対戦します。'
-      : '';
+    var engResolvedFb = resolvedAiEngine(AI_ENGINE, currentRule);
+    note.textContent = !reason ? ''
+      : engResolvedFb === 'own'
+        ? '現在の設定（' + reason + '）はCold Clear/Hoiko非対応ですが、' +
+          '相手AIエンジンが自作AIのため、そのまま自作AIで対戦します。'
+        : '現在の設定（' + reason + '）は' +
+          aiEngineName(engResolvedFb) +
+          '非対応のため、自作AIで対戦します。';
   }
   /* 75周目: 例ボタンの「適用中」表示も同じタイミングで合わせる
      （カスタム変更・例適用・初期化・プリセット読込の全経路） */
@@ -26077,13 +26321,19 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
   var bw = cell*W, bh = cell*VIS;
   var topVis = H - VIS;
   var thBoard = themePalette();
+  /* 相手ミニ盤面も含め、背景・積みミノ・落下ミノは不透明。
+     直前の描画のglobalAlphaが残っていても透けないよう明示する */
+  ctx.globalAlpha = 1;
   ctx.fillStyle = thBoard.boardBg;
   ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = thBoard.boardBorder;
-  ctx.lineWidth = Math.max(1, cell/14);
+  /* ミニ盤面は背景と同化して透けて見えないよう枠を少し強くする */
+  ctx.lineWidth = mini ? Math.max(2, cell/7)
+                       : Math.max(1, cell/14);
   ctx.strokeRect(bx, by, bw, bh);
   /* 35周目: せり上がり可能おじゃまが6段以上なら盤面枠を赤く警告
-     （次に消去なしでロックすると上がる。REDUCED_MOTION時は静止） */
+     （次にロックすると上がる。Techmino準拠では消去なしのときだけ。
+     REDUCED_MOTION時は静止） */
   if (match && !match.solo && !match.over &&
       typeof pendingReadyWaiting === 'function'){
     var dangerReady = pendingReadyWaiting(p).ready;
@@ -28479,7 +28729,11 @@ function drawWinRate(ctx){
     ((match.online || match.replayOnline) ? '友達'
      : match.spectate
        ? '右' + aiEngineShort(match.spectate.rightEngine, match.rule) +
-         ' Lv' + match.spectate.rightLevel : 'AI');
+         ' Lv' + match.spectate.rightLevel
+       : (customAIFallbackReason(match.custom, match.rule) &&
+          resolvedAiEngine(match.aiEngine, match.rule) !== 'own'
+          ? '自作' : aiEngineShort(match.aiEngine, match.rule)) +
+         ' Lv' + match.aiLevel);
   var labelFonts = winBarLabelFonts(pct, bw);
   var leftFont = labelFonts.left, rightFont = labelFonts.right;
   /* 75周目: 観戦の「左AI Lv6」等の長いラベルが狭いバーで
@@ -29136,7 +29390,12 @@ function drawCoach(ctx){
   ctx.restore();
 }
 function render(ctx, forImage){ /* forImage: 画像保存用（ボタン・ポーズ等を写さない） */
+  /* 前フレームの半透明描画（ゴースト・ボタン等）のglobalAlphaを
+     盤面へ持ち越さない。背景・積みミノ・落下ミノは不透明に描く
+     （ゴースト自体の薄さだけが仕様） */
+  ctx.globalAlpha = 1;
   drawCustomBg(ctx);
+  ctx.globalAlpha = 1;
   ctx.textBaseline = 'middle';
   /* 154周目監査: seed・ハンデ・カスタム・設定変更ありの隅表示は、
      相手ミニ盤面と反対側の空き（自分の盤面ブロックの外側）に
@@ -30023,8 +30282,11 @@ function castReset(match){
            aiEngineLabel(match.spectate.rightEngine, match.rule) +
            ' Lv' + match.spectate.rightLevel
        : match.tournament
-         ? '勝ち上がり Lv' + match.tournament.level
-       : 'AI Lv' + match.aiLevel) + ftTxt179 + practiceTxt180 + '）';
+         ? '勝ち上がり ' +
+           aiEngineLabel(matchInitialAiEngine(match), match.rule) +
+           ' Lv' + match.tournament.level
+       : 'AI ' + aiEngineLabel(matchInitialAiEngine(match), match.rule) +
+         ' Lv' + match.aiLevel) + ftTxt179 + practiceTxt180 + '）';
   else if (match.daily)
     head = '📅 日替わり ' + soloLabel(match.daily.kind) + '開始（' +
       ruleTxt + '準拠' +
@@ -30048,11 +30310,14 @@ function castReset(match){
       ' Lv' + match.spectate.rightLevel + ftTxt179 +
       practiceTxt180 + '）';
   else if (!head && match.tournament)
-    head = '🏆 勝ち上がり Lv' + match.tournament.level + '/6開始（' +
+    head = '🏆 勝ち上がり ' +
+      aiEngineLabel(match.aiEngine, match.rule) +
+      ' Lv' + match.tournament.level + '/6開始（' +
       ruleTxt + '準拠' + practiceTxt180 + '）';
   else if (!head)
-    head = '対戦開始（' + ruleTxt + '準拠 Lv' + match.aiLevel +
-      ftTxt179 + practiceTxt180 + '）';
+    head = '対戦開始（' + ruleTxt + '準拠 ' +
+      aiEngineLabel(match.aiEngine, match.rule) +
+      ' Lv' + match.aiLevel + ftTxt179 + practiceTxt180 + '）';
   else if (practiceTxt180 && !match.replayPlayback)
     head += practiceTxt180;
   /* 見出しは位置移動・再戦のたびに出るため読み上げない */
@@ -31396,6 +31661,9 @@ function refreshSharedPending212(){
     else if (source === 'spectateRightEngine')
       setPendingBaseline204(source, null,
         sanitizeAiEngine(SPECTATE_RIGHT_ENGINE));
+    else if (source === 'aiEngine')
+      setPendingBaseline204(source, null,
+        sanitizeAiEngine(AI_ENGINE));
     else if (source === 'opener')
       setPendingBaseline204(source, null, OPENER_KIND);
     else if (source === 'drill')
@@ -31645,6 +31913,7 @@ function restart(seed, opts){
   match = makeMatch(seed, level, currentRule,
     { initialBoards:initialBoards, practiceBoards:practiceBoards,
       solo:solo, spectate:spectate, tournament:tournament,
+      aiEngine:sanitizeAiEngine(AI_ENGINE),
       series:tournament
         ? { target:0, me:0, opp:0, decided:false }
         : seriesSnapshot(),
@@ -31705,14 +31974,44 @@ function restart(seed, opts){
       (practiceBoards ? '・練習盤面' : '') +
       '）。自分のミノ操作はできません（ポーズ・再戦・AI設定・観戦速度の変更は可能）'
     : tournament
-    ? '🏆 勝ち上がり Lv' + tournament.level + '/6 ' +
-      tournamentProgressText() + '（勝てば次へ、負けたら終了）'
-    : currentRule === 'ppt2' && AI_CHANNELS[0].hoiko.state === 'failed'
+    ? '🏆 勝ち上がり ' + aiEngineLabel(match.aiEngine, currentRule) +
+      ' Lv' + tournament.level + '/6 ' +
+      tournamentProgressText() + '（勝てば次へ、負けたら終了）' +
+      (aiEngineConstraintNote(match.aiEngine, currentRule)
+        ? '。' + aiEngineConstraintNote(match.aiEngine, currentRule)
+        : '') +
+      (resolvedAiEngine(match.aiEngine, currentRule) !== 'own' &&
+       customAIFallbackReason(match.custom, currentRule)
+        ? '。現在のカスタムは' +
+          aiEngineName(resolvedAiEngine(match.aiEngine, currentRule)) +
+          '非対応のため自作AIで対戦します（' +
+          customAIFallbackReason(match.custom, currentRule) + '）'
+        : '')
+    : resolvedAiEngine(match.aiEngine, currentRule) === 'hoiko' &&
+      AI_CHANNELS[0].hoiko.state === 'failed' &&
+      !customAIFallbackReason(match.custom, currentRule)
     ? 'Hoiko移植AIの初期化に失敗したため、自作AIで対戦します'
-    : currentRule !== 'ppt2' && AI_CHANNELS[0].cc.state === 'failed'
+    : resolvedAiEngine(match.aiEngine, currentRule) === 'cc' &&
+      AI_CHANNELS[0].cc.state === 'failed' &&
+      !customAIFallbackReason(match.custom, currentRule)
     ? 'Cold Clear AIの初期化に失敗したため、自作AIで対戦します'
-    : practiceBoards ? '練習盤面で練習中（戦績には数えません。再戦しても同じ初期盤面から始まります）' /* 168周目監査: チュートリアル等の練習盤面でも「盤面エディタ」と出て出所が食い違っていた */
-    : diagnosisStatusText(level)); /* 対戦開始時の簡易診断 */
+    : practiceBoards ? '練習盤面で練習中（相手は' +
+      aiEngineLabel(match.aiEngine, currentRule) + ' Lv' + level +
+      '。戦績には数えません。再戦しても同じ初期盤面から始まります）'
+    : (sanitizeAiEngine(match.aiEngine) !== 'auto'
+        ? '相手AIは' + aiEngineLabel(match.aiEngine, currentRule) +
+          ' Lv' + level + 'です。' : '') +
+      (aiEngineConstraintNote(match.aiEngine, currentRule)
+        ? aiEngineConstraintNote(match.aiEngine, currentRule) + '。'
+        : '') +
+      (resolvedAiEngine(match.aiEngine, currentRule) !== 'own' &&
+       customAIFallbackReason(match.custom, currentRule)
+        ? '現在のカスタムは' +
+          aiEngineName(resolvedAiEngine(match.aiEngine, currentRule)) +
+          '非対応のため自作AIで対戦します（' +
+          customAIFallbackReason(match.custom, currentRule) + '）。'
+        : '') +
+      diagnosisStatusText(level)); /* 対戦開始時の簡易診断 */
   if (typeof syncPauseUI === 'function') syncPauseUI();
   if (typeof syncReplayUI === 'function') syncReplayUI();
   syncRestartUI();
@@ -33239,6 +33538,7 @@ function sanitizeHistoryEntry(e){
     kind:['ai', 'online', 'spectate', 'tournament'].indexOf(e.kind) >= 0
       ? e.kind : 'ai',
     aiLevel:sanitizeAiLevel(e.aiLevel),
+    aiEngine:sanitizeAiEngine(e.aiEngine),
     spectate:e.spectate && typeof e.spectate === 'object' ? {
       leftLevel:sanitizeAiLevel(e.spectate.leftLevel, 6),
       rightLevel:sanitizeAiLevel(e.spectate.rightLevel, 6),
@@ -33401,6 +33701,7 @@ function historyEntryFromMatch(m, nowMs){
     kind:m.spectate ? 'spectate' : m.online ? 'online'
          : m.tournament ? 'tournament' : 'ai',
     aiLevel:matchInitialAiLevel229(m),
+    aiEngine:matchInitialAiEngine(m),
     spectate:m.spectate ? matchInitialSpectate229(m) : null,
     tournamentLevel:m.tournament ? m.tournament.level : null,
     winnerSide:m.winner === pa ? 0 : 1,
@@ -33490,8 +33791,11 @@ function historyOpponentLabel(entry){
   if (entry.kind === 'tournament')
     return entry.tournamentLevel === null ||
         entry.tournamentLevel === undefined
-      ? '勝ち上がり' : '勝ち上がり Lv' + entry.tournamentLevel;
-  return 'AI Lv' + entry.aiLevel +
+      ? '勝ち上がり'
+      : '勝ち上がり ' + aiEngineLabel(entry.aiEngine, entry.rule) +
+        ' Lv' + entry.tournamentLevel;
+  return 'AI ' + aiEngineLabel(entry.aiEngine, entry.rule) +
+    ' Lv' + entry.aiLevel +
     '（推定R' + aiRatingEstimate(entry.aiLevel) + '）';
 }
 /* 233周目新機能: 履歴には両者のライン・最大REN・パフェ回数も
@@ -35484,7 +35788,7 @@ var TUTORIAL_STEPS = [
      「分かった、次へ」で進み、スキップ扱いにはしない */
   { id:'gauge', title:'⑧ おじゃまゲージを読もう', confirm:true,
     goal:'ゲージの赤・橙の意味を読む',
-    desc:'盤面横のゲージは、溜まっているおじゃまの段数です。明るい赤は「次に消去なしで置いたらせり上がる分」、橙は「まだ猶予がある分」。残り秒数が出ている間は、消去で相殺できます。',
+    desc:'盤面横のゲージは、溜まっているおじゃまの段数です。明るい赤は「次に置いたらせり上がる分（ぷよテト2準拠ではREN中も相殺しきれない分が上がります。Techmino準拠では消去なしで置いたときだけ）」、橙は「まだ猶予がある分」。残り秒数が出ている間は、消去で相殺できます。',
     tip:'コツ: 赤が増えたら攻撃より相殺が先。ゲージが空なら、安心して攻められます。' },
   { id:'attack', title:'⑨ 攻撃／相殺しよう',
     goal:'攻撃を送るか、消去で相殺する（前にできていれば自動完了）',
@@ -36365,8 +36669,17 @@ function buildStatsCsv(m, now){
         initSpec229 ? initSpec229.leftLevel : m.spectate.leftLevel);
       add('直近対戦', '右AIレベル',
         initSpec229 ? initSpec229.rightLevel : m.aiLevel);
-    } else if (!m.solo && !m.online && !m.replayOnline)
+      add('直近対戦', '左AIエンジン',
+        aiEngineLabel(initSpec229 ? initSpec229.leftEngine
+                                  : m.spectate.leftEngine, m.rule));
+      add('直近対戦', '右AIエンジン',
+        aiEngineLabel(initSpec229 ? initSpec229.rightEngine
+                                  : m.spectate.rightEngine, m.rule));
+    } else if (!m.solo && !m.online && !m.replayOnline){
       add('直近対戦', 'AIレベル', matchInitialAiLevel229(m));
+      add('直近対戦', 'AIエンジン',
+        aiEngineLabel(matchInitialAiEngine(m), m.rule));
+    }
     add('直近対戦', 'seed', m.seed);
     add('直近対戦', '結果', !m.over ? '対戦中'
       /* 230周目監査: オープナーの失敗が「トップアウト」、2分
@@ -40000,7 +40313,10 @@ function onlineHandleMessage(msg){
       if (match && match.online && !match.over) return;
       var seed = msg.seed >>> 0;
       var rule = msg.rule === 'ppt2' ? 'ppt2' : 'techmino';
-      var custom = sanitizeCustom(msg.custom);
+      /* ホスト設定が正。旧版ホストの旧初期値（1・3）を新初期値へ
+         移行するとホスト側とせり上がり速度がずれるため、そのまま使う */
+      var custom = sanitizeCustom(msg.custom,
+        { keepLegacySpeeds:true });
       ONLINE.matchId = startMid;
       ONLINE.rematchMe = false;
       ONLINE.rematchRemote = false;
@@ -44557,6 +44873,10 @@ function initDOM(){
      ['ホールド方式',['カスタム','ホールド']],
      ['イベント',['カスタム','eventset']],
      ['おじゃま速度',['カスタム','おじゃま']],
+     ['せり上がり速度',['カスタム','せり上がり']],
+     ['garbagespeed',['カスタム','おじゃま']],
+     ['pushspeed',['カスタム','せり上がり']],
+     ['せり上がりが遅い',['カスタム','せり上がり','おじゃま']],
      ['おじゃま発生までの猶予',['カスタム','おじゃま']],
      ['一度にせり上がる上限',['カスタム','せり上がり']],
      ['穴が変わる確率',['カスタム','穴']],
@@ -44909,6 +45229,13 @@ function initDOM(){
      ['投了',['ポーズ','再戦']],
      ['実績一覧',['実績']],
      ['aiエンジン',['エンジン','ルール連動']],
+     ['相手aiエンジン',['エンジン','ルール連動']],
+     ['ai対戦エンジン',['エンジン','ルール連動']],
+     ['エンジン選択',['エンジン','ルール連動']],
+     ['自作aiと戦う',['自作ai','エンジン']],
+     ['自作aiと対戦',['自作ai','エンジン']],
+     ['cold clearと戦う',['cold clear','エンジン']],
+     ['hoikoと戦う',['hoiko','エンジン']],
      ['思考時間',['エンジン','aiの手の説明']],
      ['連鎖',['ren','用語集']],
      ['全消し',['パフェ','用語集']],
@@ -46309,6 +46636,80 @@ function initDOM(){
         welcomeLvLabel.textContent.indexOf('右AI') < 0))
       welcomeLvEl.value = String(nextLv);
   });
+  /* AI対戦・勝ち上がりの相手AIエンジン。対戦中は次の手から
+     即時反映＋棋譜記録、それ以外は次のAI対戦用の保存
+     （AIレベルと同じ扱い。勝ち上がり中も変更できる） */
+  var aiEngineEl = document.getElementById('aiEngine');
+  if (aiEngineEl){
+    aiEngineEl.value = sanitizeAiEngine(AI_ENGINE);
+    aiEngineEl.addEventListener('change', function(ev){
+      if (REPLAY_PLAYBACK){
+        ev.target.value = match && !match.spectate
+          ? sanitizeAiEngine(match.aiEngine)
+          : sanitizeAiEngine(AI_ENGINE);
+        setStatus('棋譜再生中はAIエンジンを変更できません');
+        return;
+      }
+      var prevEngine = sanitizeAiEngine(AI_ENGINE);
+      var nextEngine = sanitizeAiEngine(ev.target.value);
+      ev.target.value = nextEngine;
+      AI_ENGINE = nextEngine;
+      saveSpectateLeft();
+      resetAutoStreak(); /* 相手が変わるので自動調整は数え直す */
+      var engNote = aiEngineConstraintNote(nextEngine, currentRule);
+      var engFb = typeof CUSTOM !== 'undefined'
+        ? customAIFallbackReason(CUSTOM, currentRule) : '';
+      var engSuffix = engFb &&
+          resolvedAiEngine(nextEngine, currentRule) !== 'own'
+        ? '。現在のカスタム（' + engFb + '）は' +
+          aiEngineName(resolvedAiEngine(nextEngine, currentRule)) +
+          '非対応のため、自作AIで対戦します'
+        : engNote ? '。' + engNote : '';
+      if (match && !match.online && !match.solo && !match.spectate &&
+          !match.over){
+        setPendingSource204('aiEngine', false);
+        applyAiChangeToMatch(match, 1, 'engine', nextEngine,
+          { record:true, announce:true });
+        setStatus('AIエンジンを' +
+          aiEngineLabel(nextEngine, currentRule) +
+          'にしました（次の手から即時反映・棋譜に記録）' + engSuffix);
+      } else {
+        var engDiff = !(match && !match.online && !match.spectate &&
+          !match.solo && nextEngine === sanitizeAiEngine(match.aiEngine));
+        if (engDiff && match && !match.online && !match.spectate &&
+            !match.solo && !pendingSources204.aiEngine)
+          pendingBaselines204.aiEngine =
+            sanitizeAiEngine(match.aiEngine);
+        if (!engDiff)
+          setPendingSource204('aiEngine', false);
+        else if (match && !match.online && !match.spectate && !match.solo)
+          setPendingSource204('aiEngine', true);
+        else
+          setPendingBaseline204('aiEngine', prevEngine, nextEngine);
+        setStatus('AIエンジンを' +
+          aiEngineLabel(nextEngine, currentRule) +
+          (!engDiff
+            ? 'に戻しました（現在の対戦と同じエンジンです' +
+              pendingRevertedNote204('aiEngine')
+            : 'にしました（次のAI対戦から反映されます' +
+              (match && match.spectate && !match.over
+                ? '。観戦の右AIエンジンは変わりません'
+                : match && match.online
+                  ? '。友達対戦では効きません'
+                  : match && match.solo
+                    ? '。一人用では効きません' : '') + '）') +
+          engSuffix);
+      }
+      var welcomeEngEl2 = document.getElementById('welcomeAiEngine');
+      if (welcomeEngEl2) welcomeEngEl2.value = nextEngine;
+      syncSpectateUI();
+      refreshAiGuide();
+      if (typeof syncBuiltinPresetActive === 'function')
+        syncBuiltinPresetActive();
+      if (window.__syncQuickMatch) window.__syncQuickMatch();
+      if (window.__syncWelcomeQuick) window.__syncWelcomeQuick();
+    });
+  }
   /* 131周目: 簡易診断の推奨レベルをその場で設定するボタン。
      既存のレベル変更ハンドラに任せる（勝ち上がり・棋譜再生中の
      ガードや即時反映・棋譜記録がそのまま効く） */
@@ -46771,11 +47172,13 @@ function initDOM(){
      切替がメニュー2段目まで下がらないと届かなかった） */
   var quickRuleEl = document.getElementById('quickRuleSel');
   var quickAiEl = document.getElementById('quickAiLevel');
+  var quickEngEl = document.getElementById('quickAiEngine');
   var quickModeEl = document.getElementById('quickModeSel');
   var quickNoteEl = document.getElementById('quickMatchNote');
   function syncQuickMatchUI(){
     var mainRule = document.getElementById('ruleSel');
     var mainAi = document.getElementById('aiLevel');
+    var mainEng = document.getElementById('aiEngine');
     var mainMode = document.getElementById('modeSel');
     /* 172周目監査: 観戦の対戦中にモード選択だけ練習等へ変えると、
        観戦欄・クイック欄の見出しは「右AIレベル」のままなのに
@@ -46816,6 +47219,27 @@ function initDOM(){
       if (quickAiEl.title !== quickAiTitle173)
         quickAiEl.title = quickAiTitle173;
     }
+    if (quickEngEl){
+      var quickEngVal = spectateShow
+        ? sanitizeAiEngine(SPECTATE_RIGHT_ENGINE)
+        : mainEng ? sanitizeAiEngine(mainEng.value)
+                  : sanitizeAiEngine(AI_ENGINE);
+      if (quickEngEl.value !== quickEngVal)
+        quickEngEl.value = quickEngVal;
+      var rightEngElQ = document.getElementById('spectateRightEngine');
+      var quickEngDisabled = spectateShow && rightEngElQ
+        ? rightEngElQ.disabled
+        : mainEng ? mainEng.disabled : false;
+      if (quickEngEl.disabled !== quickEngDisabled)
+        quickEngEl.disabled = quickEngDisabled;
+      var quickEngTitle = spectateShow
+        ? '右AIエンジン（下の「AI・ハンデ」欄の右AIエンジンと同じ設定。' +
+          '観戦中は次の手から即時反映）'
+        : '相手AIエンジン（下の「AI・ハンデ」欄と同じ設定。自動は' +
+          'ルール連動。AI対戦中は次の手から即時反映）';
+      if (quickEngEl.title !== quickEngTitle)
+        quickEngEl.title = quickEngTitle;
+    }
     if (quickModeEl && mainMode &&
         quickModeEl.disabled !== mainMode.disabled)
       quickModeEl.disabled = mainMode.disabled;
@@ -46845,6 +47269,15 @@ function initDOM(){
             : sanitizeAiLevel(mainAi.value) !== match.aiLevel))
         notes.push(spectateShow
           ? '右AIレベルは次の観戦から' : 'AIレベルは次の対戦から');
+      if (match && (match.solo || match.online || match.over) &&
+          (spectateShow
+            ? sanitizeAiEngine(SPECTATE_RIGHT_ENGINE) !==
+              sanitizeAiEngine(match.spectate
+                ? match.spectate.rightEngine : match.aiEngine)
+            : sanitizeAiEngine(AI_ENGINE) !==
+              sanitizeAiEngine(match.aiEngine)))
+        notes.push(spectateShow
+          ? '右AIエンジンは次の観戦から' : 'AIエンジンは次の対戦から');
       var txt = notes.length ? '（' + notes.join('・') + '）' : '';
       if (quickNoteEl.textContent !== txt) quickNoteEl.textContent = txt;
       quickNoteEl.hidden = !txt;
@@ -46852,17 +47285,19 @@ function initDOM(){
   }
   window.__syncQuickMatch = syncQuickMatchUI;
   [['quickRuleSel', 'ruleSel'], ['quickAiLevel', 'aiLevel'],
-   ['quickModeSel', 'modeSel']]
+   ['quickAiEngine', 'aiEngine'], ['quickModeSel', 'modeSel']]
   .forEach(function(pair){
     var quickEl = document.getElementById(pair[0]);
     var mainEl = document.getElementById(pair[1]);
     if (!quickEl || !mainEl) return;
     quickEl.value = mainEl.value;
     quickEl.addEventListener('change', function(){
-      if (pair[0] === 'quickAiLevel' &&
+      if ((pair[0] === 'quickAiLevel' || pair[0] === 'quickAiEngine') &&
           ((currentMode === 'aivs' && !(match && match.online)) ||
            (match && match.spectate && !match.online))){
-        var rightEl = document.getElementById('spectateRightLevel');
+        var rightEl = document.getElementById(
+          pair[0] === 'quickAiEngine'
+            ? 'spectateRightEngine' : 'spectateRightLevel');
         if (rightEl){
           rightEl.value = quickEl.value;
           rightEl.dispatchEvent(new Event('change',
@@ -48327,8 +48762,16 @@ function initDOM(){
       }
       if (k === 'lock' || k === 'freshLimit'){
         if (!CUSTOM._explicit)
-          CUSTOM._explicit = { lock:false, freshLimit:false };
+          CUSTOM._explicit = { lock:false, freshLimit:false,
+                               speedV2:true };
         CUSTOM._explicit[k] = true; /* カスタム指定はガイドライン初期値より優先 */
+      }
+      if (k === 'garbageSpeed' || k === 'pushSpeed'){
+        /* 意図的な速度選択。旧初期値の組み合わせ（1・3）へ戻しても
+           次回読込で新初期値へ移行されないよう印を付ける */
+        if (!CUSTOM._explicit)
+          CUSTOM._explicit = { lock:false, freshLimit:false };
+        CUSTOM._explicit.speedV2 = true;
       }
       CUSTOM = sanitizeCustom(CUSTOM);
       saveCustom();
@@ -50560,6 +51003,21 @@ function initDOM(){
       welcomeFt = sanitizeFT(welcomeFtEl.value);
       welcomeFtEl.value = String(welcomeFt);
     });
+  /* AI対戦の相手エンジンも未確定選択として保持し、開始／設定画面へ
+     移るときに設定欄（#aiEngine）のchange配線へ渡す */
+  var welcomeAiEngineEl = document.getElementById('welcomeAiEngine');
+  var welcomeAiEngine = sanitizeAiEngine(AI_ENGINE);
+  function syncWelcomeAiEngineField(){
+    if (welcomeAiEngineEl)
+      welcomeAiEngineEl.value = sanitizeAiEngine(welcomeAiEngine);
+  }
+  syncWelcomeAiEngineField();
+  if (welcomeAiEngineEl)
+    welcomeAiEngineEl.addEventListener('change', function(){
+      welcomeAiEngine = sanitizeAiEngine(welcomeAiEngineEl.value);
+      welcomeAiEngineEl.value = welcomeAiEngine;
+      syncWelcomeModeBtns(); /* 制約・フォールバック注記を合わせる */
+    });
   function syncWelcomeLevelField(){
     if (!welcomeLevelEl) return;
     welcomeLevelEl.value = String(welcomeMode === 'spectate'
@@ -50720,14 +51178,22 @@ syncWelcomeSpectateFields();
         txt += '・練習盤面';
     }
     else if (!replayBackup && typeof TOURNAMENT !== 'undefined' &&
-             TOURNAMENT.active)
+             TOURNAMENT.active){
       txt = rule + ' 勝ち上がり Lv' +
         sanitizeAiLevel(TOURNAMENT.nextLevel, 0);
+      if (sanitizeAiEngine(AI_ENGINE) !== 'auto')
+        txt += '・' + aiEngineShort(AI_ENGINE, effRule);
+    }
     else
       txt = rule + ' AI対戦 Lv' + (replayBackup
         ? sanitizeAiLevel(replayBackup.aiLevelUI)
         : welcomeAiLevelEl
           ? sanitizeAiLevel(welcomeAiLevelEl.value) : 3) +
+        ((replayBackup
+            ? sanitizeAiEngine(replayBackup.aiEngine)
+            : sanitizeAiEngine(AI_ENGINE)) !== 'auto'
+          ? '・' + aiEngineShort(replayBackup
+              ? replayBackup.aiEngine : AI_ENGINE, effRule) : '') +
         (FT_TARGET ? ' FT' + FT_TARGET : '') +
         /* 165周目監査: 自動調整ONでも表示に出ず、連勝でレベルが
            動く条件だと開始前に分からなかった */
@@ -50749,6 +51215,7 @@ syncWelcomeSpectateFields();
       : 'メニューの選択は適用せず、現在の条件（' +
         txt + '）のまま新しい対戦を始めます';
   }
+  window.__syncWelcomeQuick = syncWelcomeQuickSub;
   function syncWelcomeModeBtns(){
     syncWelcomeQuickSub();
     [['welcomeModeVs','vs'], ['welcomeModeFriend','friend'],
@@ -50801,15 +51268,40 @@ syncWelcomeSpectateFields();
        （友達対戦はホスト設定として使うので有効のまま） */
     if (welcomeFtEl)
       welcomeFtEl.disabled = welcomeMode === 'practice';
+    var welcomeEngPair =
+      document.getElementById('welcomeAiEnginePair');
+    if (welcomeEngPair)
+      welcomeEngPair.hidden = welcomeMode === 'spectate';
+    if (welcomeAiEngineEl)
+      welcomeAiEngineEl.disabled =
+        welcomeMode === 'friend' || welcomeMode === 'practice';
     var note = document.getElementById('welcomeLevelNote');
-    if (note) note.textContent =
-      welcomeMode === 'spectate'
-        ? '左レベル・エンジンは下'
-        : welcomeMode === 'friend'
-          ? '友達対戦ではAIレベルは使いません'
-          : welcomeMode === 'practice'
-            ? '練習ではAIレベル・先勝は使いません'
-            : '同じミノ順で対戦';
+    if (note){
+      var welcomeEngConstraint =
+        aiEngineConstraintNote(welcomeAiEngine, welcomeRule);
+      var welcomeEngFb = typeof CUSTOM !== 'undefined' &&
+          typeof customAIFallbackReason === 'function'
+        ? customAIFallbackReason(CUSTOM, welcomeRule) : '';
+      note.textContent =
+        welcomeMode === 'spectate'
+          ? '左レベル・エンジンは下'
+          : welcomeMode === 'friend'
+            ? '友達対戦ではAIレベル・エンジンは使いません'
+            : welcomeMode === 'practice'
+              ? '練習ではAIレベル・エンジン・先勝は使いません'
+              : welcomeEngFb &&
+                resolvedAiEngine(welcomeAiEngine, welcomeRule) !== 'own'
+                ? '現在のカスタム（' + welcomeEngFb + '）は' +
+                  aiEngineName(resolvedAiEngine(
+                    welcomeAiEngine, welcomeRule)) +
+                  '非対応のため自作AIで対戦'
+                : welcomeEngConstraint
+                  ? aiEngineLabel(welcomeAiEngine, welcomeRule) +
+                    '：' + welcomeEngConstraint
+                  : sanitizeAiEngine(welcomeAiEngine) === 'own'
+                    ? '自作AIと対戦・同じミノ順'
+                    : '同じミノ順で対戦';
+    }
   }
   syncWelcomeModeBtns();
   [['welcomeModeVs','vs'], ['welcomeModeFriend','friend'],
@@ -50838,9 +51330,11 @@ syncWelcomeSpectateFields();
       sanitizeAiLevel(SPECTATE_RIGHT_LEVEL, 6);
     welcomeFt = sanitizeFT(FT_TARGET);
     syncWelcomeFtField();
+    welcomeAiEngine = sanitizeAiEngine(AI_ENGINE);
+    syncWelcomeAiEngineField();
     syncWelcomeLevelField();
     syncWelcomeSpectateFields();
-    syncWelcomeQuickSub();
+    syncWelcomeModeBtns();
   };
   /* 対戦中・メニュー画面からメインメニューへ戻る。対戦は一時停止し、
      メインメニューを閉じれば元のポーズ状態で対戦へ戻る */
@@ -50856,8 +51350,11 @@ syncWelcomeSpectateFields();
       sanitizeAiLevel(SPECTATE_RIGHT_LEVEL, 6);
     welcomeFt = sanitizeFT(FT_TARGET);
     syncWelcomeFtField();
+    welcomeAiEngine = sanitizeAiEngine(AI_ENGINE);
+    syncWelcomeAiEngineField();
     syncWelcomeLevelField();
     syncWelcomeSpectateFields();
+    syncWelcomeModeBtns();
     welcomeFromMatch = !!fromMatch;
     welcomeOpen = true;
     var el = document.getElementById('welcomeCard');
@@ -50893,6 +51390,12 @@ syncWelcomeSpectateFields();
           sanitizeAiLevel(welcomeAiLevelEl.value) ===
             ret.aiLevelValue)
         welcomeVsLevel = sanitizeAiLevel(ret.vsLevel);
+      if (typeof ret.aiEngine === 'string' &&
+          sanitizeAiEngine(AI_ENGINE) ===
+            sanitizeAiEngine(ret.aiEngineValue)){
+        welcomeAiEngine = sanitizeAiEngine(ret.aiEngine);
+        syncWelcomeAiEngineField();
+      }
     }
     syncWelcomeModeBtns();
     syncWelcomeLevelField();
@@ -50901,7 +51404,9 @@ syncWelcomeSpectateFields();
     return { ft:welcomeFt, ftTarget:sanitizeFT(FT_TARGET),
       vsLevel:welcomeVsLevel,
       aiLevelValue:welcomeAiLevelEl
-        ? sanitizeAiLevel(welcomeAiLevelEl.value) : 3 };
+        ? sanitizeAiLevel(welcomeAiLevelEl.value) : 3,
+      aiEngine:sanitizeAiEngine(welcomeAiEngine),
+      aiEngineValue:sanitizeAiEngine(AI_ENGINE) };
   }
   var mainMenuBtn = document.getElementById('btnMainMenu');
   if (mainMenuBtn) mainMenuBtn.addEventListener('click', function(){
@@ -50934,6 +51439,7 @@ syncWelcomeSpectateFields();
       btn.blur();
       welcomeRule = pair[1];
       syncWelcomeRuleBtns();
+      syncWelcomeModeBtns(); /* エンジン制約注記をルールに合わせる */
     });
   });
   function welcomeApplyRuleAndLevel(){
@@ -50974,6 +51480,17 @@ syncWelcomeSpectateFields();
          連戦の対戦がカウントダウンから仕切り直しになっていた */
       if (sanitizeAiLevel(welcomeAiLevelEl.value) ===
           welcomeVsLevel) changed = true;
+    }
+    if (welcomeMode === 'vs' &&
+        sanitizeAiEngine(AI_ENGINE) !==
+          sanitizeAiEngine(welcomeAiEngine)){
+      var engElW = document.getElementById('aiEngine');
+      if (engElW){
+        engElW.value = sanitizeAiEngine(welcomeAiEngine);
+        engElW.dispatchEvent(new Event('change', { bubbles:true }));
+        if (sanitizeAiEngine(AI_ENGINE) ===
+            sanitizeAiEngine(welcomeAiEngine)) changed = true;
+      }
     }
     /* 177周目新機能: 先勝も設定欄のchange配線へ渡す（保存・
        スコアリセット予約・反映注記は設定画面で変えたときと揃う）。
@@ -51153,6 +51670,9 @@ syncWelcomeSpectateFields();
              練習盤面を外して開始し直す（再開は「閉じて対戦に
              戻る」の役目） */
           match.practiceBoards ||
+          (wantKind177 === 'vs' && !match.online && !match.solo &&
+           sanitizeAiEngine(match.aiEngine) !==
+             sanitizeAiEngine(AI_ENGINE)) ||
           (!match.tournament &&
            sanitizeFT(FT_TARGET) !==
              sanitizeFT(match.series ? match.series.target : 0)))
@@ -51177,7 +51697,8 @@ syncWelcomeSpectateFields();
         ? '友達対戦をそのまま再開します' +
           '（選んだ条件は次の再戦／切断して戻った対戦から反映）'
         : '勝ち上がり連戦をそのまま再開します' +
-          '（先勝・ルールの変更は連戦終了後の対戦から反映）';
+          '（エンジン変更は次の手から、先勝・ルールの変更は' +
+          '連戦終了後の対戦から反映）';
       changed = false;
     }
     var seed = match ? match.seed
@@ -51667,8 +52188,12 @@ syncWelcomeSpectateFields();
             ' Lv' + (matchInitialSpectate229(match) ||
               match.spectate).rightLevel
         : match.tournament
-          ? '・勝ち上がり Lv' + match.tournament.level + '/6'
-        : '・AI Lv' + matchInitialAiLevel229(match)) +
+          ? '・勝ち上がり ' +
+            aiEngineLabel(matchInitialAiEngine(match), match.rule) +
+            ' Lv' + match.tournament.level + '/6'
+        : '・AI ' +
+          aiEngineLabel(matchInitialAiEngine(match), match.rule) +
+          ' Lv' + matchInitialAiLevel229(match)) +
       (customActive(match.custom, match.rule) ? '・カスタムあり' : '') +
       (match.practiceBoards ? '・練習盤面' : '') +
       (!match.solo && match.series && match.series.target > 0 &&
