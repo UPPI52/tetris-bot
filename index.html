@@ -1207,7 +1207,8 @@
      よう折り返し、注記側が縮んで改行できるようにする */
   #toolbar #drillGrp, #toolbar #openerGrp {
     flex-wrap: wrap; max-width: 100%; }
-  #drillNote { font-size: 13px; opacity: 0.85; flex: 1 1 220px;
+  #drillNote, #openerNote { font-size: 13px; opacity: 0.85;
+    flex: 1 1 220px;
     min-width: 0; }
   /* 151周目: ドリル終了後の「次の一手」をそのまま開始するボタン */
   #btnDrillNext[hidden] { display: none; }
@@ -3828,18 +3829,24 @@
       <option value="low">低空ドリル（30手・高さ6以下）</option>
     </select>
     <span id="drillNote" role="status"></span><button id="btnDrillRandom" type="button"
-      title="今と違うドリルをランダムに選びます（開始は再戦ボタンで。選んだ種類の目標・記録が左に出ます）">🎲 おまかせ</button><button id="btnDrillNext" type="button" hidden
+      title="今と違うドリルをランダムに選びます（開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始。選んだ種類の目標・記録が左に出ます）">🎲 おまかせ</button><button id="btnDrillPrevKind" type="button"
+      title="ドリル一覧の並びで前の種類を選びます（最初の掘りドリルの前は最後の低空ドリルへ戻ります。開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始）">⏮ 一覧順の前へ</button><button id="btnDrillNextKind" type="button"
+      title="ドリル一覧の並びで次の種類を選びます（最後の低空ドリルの次は最初へ戻ります。開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始）">⏭ 一覧順の次へ</button><button id="btnDrillNext" type="button" hidden
       title="ドリル終了後の提案（再挑戦／次のドリル）をそのまま開始します"></button><button id="btnDrillBackVs" type="button"
       title="練習ドリルをやめて、通常のAI対戦をカウントダウンから始めます">AI対戦に戻る</button></span>
   <span class="grp" id="openerGrp" hidden><label for="openerSel">オープナー</label>
-    <select id="openerSel" title="オープナー練習のテンプレート（次の再戦から反映。盤面に骨格テンプレ、次にやることと今のミノのおすすめ置き場が表示され、左右反転も判定します。おすすめ順はTSS→開幕テトリス→TKI→DT砲→パフェ。種類ごとに成功率・ベスト・連勝を記録します）">
+    <select id="openerSel" aria-describedby="openerNote" title="オープナー練習のテンプレート（次の再戦から反映。友達対戦中は切断して戻った対戦から。盤面に骨格テンプレ、次にやることと今のミノのおすすめ置き場が表示され、左右反転も判定します。おすすめ順はTSS→開幕テトリス→TKI→DT砲→パフェ。種類ごとに成功率・ベスト・連勝を記録します）">
       <option value="tki" selected>TKI（開幕TSD）</option>
       <option value="dt">DT砲（TSD→TST）</option>
       <option value="tss">TSS（開幕Tスピンシングル）</option>
       <option value="tetris">開幕テトリス（井戸）</option>
       <option value="pc">パフェ（10手PC）</option>
-    </select><button id="btnOpenerRandom" type="button"
-      title="今と違うオープナーをランダムに選びます（開始は再戦ボタンで）">🎲 おまかせ</button></span>
+    </select>
+    <span id="openerNote" role="status"></span><button id="btnOpenerRandom" type="button"
+      title="今と違うオープナーをランダムに選びます（開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始。選んだ種類の難易度・要点・記録が左に出ます）">🎲 おまかせ</button><button id="btnOpenerPrev" type="button"
+      title="おすすめ習得順（TSS→開幕テトリス→TKI→DT砲→パフェ）の前のオープナーを選びます（最初の課題の前は最終課題へ戻ります。開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始）">⏮ 習得順の前へ</button><button id="btnOpenerNext" type="button"
+      title="おすすめ習得順（TSS→開幕テトリス→TKI→DT砲→パフェ）の次のオープナーを選びます（最終課題の次は最初へ戻ります。開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始）">⏭ 習得順の次へ</button><button id="btnOpenerBackVs" type="button"
+      title="オープナー練習をやめて、通常のAI対戦をカウントダウンから始めます">AI対戦に戻る</button></span>
   <span class="grp"><label for="ruleSel">ルール</label>
     <select id="ruleSel" title="ルール切替（次の再戦から反映）">
       <option value="techmino" selected>Techmino準拠</option>
@@ -4592,7 +4599,9 @@
         受け取ったTB1:コードは、文の中に埋もれていても「📋 貼り付け」で
         取り出して読み込めます。
         ブロック数（おじゃま数・4の倍数かどうか）・高さ・穴・凸凹・
-        高低差・井戸も出ます）。</li>
+        高低差・井戸も出ます）。練習盤面を外して戻るボタンは、実際に
+        始まるモードに合わせて「通常対戦に戻る」「オープナー練習に
+        戻る」などと表示が変わります。</li>
         <li><b>オープナー練習:</b> モード「オープナー練習」＋「オープナー」で
         TKI（開幕Tスピンダブル）／DT砲（TSD→Tスピントリプル）／
         TSS（開幕Tスピンシングル）／開幕テトリス（井戸）／パフェ（10手で
@@ -4607,7 +4616,13 @@
         左右反転の形も判定します。おすすめの練習順は
         TSS→開幕テトリス→TKI→DT砲→パフェで、パネルに習得順の現在地と
         卒業目安（成功率60%以上＝5回以上挑戦、または3連勝で次へ。
-        成功率が低いときは一つ前への復習提案）も出ます。</li>
+        成功率が低いときは一つ前への復習提案）も出ます。
+        オープナー選択欄の横には、選んでいる種類の難易度・要点と、
+        その種類の記録（成功回数・率・ベスト／未挑戦）が出るので、
+        始める前にどれを回すか選べます。「⏭ 次へ: ○○」で
+        おすすめ習得順の次の種類、「⏮ 前へ: ○○」で前の種類を
+        選べます（○○は行き先。最終課題パフェの次は最初のTSSへ、
+        最初のTSSの前は最終課題パフェへ戻り、開始は再戦ボタン）。</li>
         <li><b>フィネス判定:</b> 自分の各手について、最少操作数
         （Techminoのfinesse表）との差＝無駄な操作回数を数え、盤面横に
         直近の手と累計（完璧な手の割合・無駄合計）を表示します。
@@ -4701,10 +4716,19 @@
         <li><b>一人用モード:</b> メニューの「モード」で「40ライン」（40ライン消去までのタイム）、
         「2分アタック」（120秒で攻撃量を競う）、「掘り練習（10段）」（おじゃま10段を
         掘り切るまでのタイム）、「オープナー練習」、「練習ドリル」に切り替えられます（次の再戦から反映）。
-        ドリル中はドリル欄の「AI対戦に戻る」、ドリル終了後は終了画面の
+        ドリル中はドリル欄、オープナー練習中はオープナー欄の
+        「AI対戦に戻る」、終了後は終了画面の
         「AI対戦に戻る」で通常のAI対戦へすぐ戻れます。
         ドリル欄・オープナー欄の「🎲 おまかせ」で今と違う種類を
-        ランダムに選べます（開始は再戦ボタン）。
+        ランダムに選べます（開始は再戦ボタン）。ドリル欄の
+        「⏭ 次へ」はドリル一覧の並びで次の種類を選びます
+        （最後の低空ドリルの次は最初の掘りドリルへ戻ります）。
+        「⏮ 前へ」は一覧順の前の種類を選びます
+        （最初の掘りドリルの前は最後の低空ドリルへ戻ります）。
+        オープナー欄の
+        「⏭ 次へ: ○○」はおすすめ習得順の次の種類、
+        「⏮ 前へ: ○○」は前の種類を選びます
+        （○○は行き先。最初と最後は循環します）。
         ドリルは短時間の目標制で、掘り（6段を60秒以内）／TSD（スロット盤面で
         Tスピンダブル2回・90秒以内。成功・18手無成功で盤面が組み直されます）／
         テトリス（井戸盤面でテトリス2回・90秒以内。成功・18手無成功で組み直し）／
@@ -5801,7 +5825,9 @@
     （貼り付けた未読込コードは上書きしません）。
     盤面サイズをカスタムで変えている場合は、下段・中央に合わせて配置します。
     練習中は再戦しても同じ初期盤面から始まります
-    （モードやドリル・オープナーの種類を変えると引き継がれません）。</p>
+    （モードやドリル・オープナーの種類を変えると引き継がれません）。
+    練習盤面を外して戻るボタンは、実際に始まるモードに合わせて
+    「通常対戦に戻る」「オープナー練習に戻る」などと表示が変わります。</p>
     <div class="setGrid">
       <label>塗るブロック
         <select id="editorPalette">
@@ -7954,6 +7980,25 @@ function sanitizeDrillKind(v){
   return Object.prototype.hasOwnProperty.call(DRILL_KINDS, v)
     ? v : 'dig';
 }
+/* 259周目新機能: ドリル一覧順の次の種類。15種を順に回すのに
+   毎回手で選び直す必要があった（オープナーの習得順の次へ
+   255周目のドリル版）。最後（低空）の次は最初（掘り）へ戻る。
+   壊れた種類はsanitizeDrillKindで掘り扱いになり、その次を返す。
+   並びは選択肢・DRILL_KINDS定義順と一致する */
+function drillNextKind(kind){
+  var kinds = drillKinds();
+  var idx = kinds.indexOf(sanitizeDrillKind(kind));
+  return kinds[(idx + 1) % kinds.length];
+}
+/* 261周目新機能: ドリル一覧順の前の種類。「次へ」で行き過ぎた
+   ときに一覧を一周せず戻れる。最初（掘り）の前は最後（低空）へ
+   戻る。壊れた種類はsanitizeDrillKindで掘り扱いになり、その
+   前を返す。並びは選択肢・DRILL_KINDS定義順と一致する */
+function drillPrevKind(kind){
+  var kinds = drillKinds();
+  var idx = kinds.indexOf(sanitizeDrillKind(kind));
+  return kinds[(idx + kinds.length - 1) % kinds.length];
+}
 var DRILL_KIND = 'dig';
 try {
   var savedDrill = TB_STORE.getItem('tetorisubot-drill-v1');
@@ -8213,6 +8258,48 @@ function refreshDrillSelectionNote(){
     MATCH_STATS.drill ? MATCH_STATS.drill[kind] : null;
   var text = drillSelectionText(kind, stats);
   if (el.textContent !== text) el.textContent = text;
+  /* 259周目新機能: 「一覧順の次へ」の行き先をボタン自体に出す
+     （オープナーの習得順の次へと同じ。押す前に次の種類が分かり、
+     最後の次は最初へ戻ることも示す） */
+  var nextKindBtn259 = document.getElementById('btnDrillNextKind');
+  if (nextKindBtn259){
+    var nk259 = drillNextKind(kind);
+    var nkLabel259 = '⏭ 次へ: ' + DRILL_KINDS[nk259].label;
+    if (nextKindBtn259.textContent !== nkLabel259)
+      nextKindBtn259.textContent = nkLabel259;
+    var kinds259 = drillKinds();
+    var nkTitle259 = 'ドリル一覧の並びで「' +
+      DRILL_KINDS[kind].name + '」の次の「' +
+      DRILL_KINDS[nk259].name + '」を選びます（一覧順' +
+      (kinds259.indexOf(nk259) + 1) + '/' + kinds259.length +
+      (kind === kinds259[kinds259.length - 1]
+        ? '。最後の次なので最初へ戻ります' : '') +
+      '。開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始。' +
+      '選んだ種類の目標・記録が左に出ます）';
+    if (nextKindBtn259.title !== nkTitle259)
+      nextKindBtn259.title = nkTitle259;
+  }
+  /* 261周目新機能: 「一覧順の前へ」の行き先もボタン自体に出す
+     （次へと同じ。押す前に前の種類が分かり、最初の前は最後へ
+     戻ることも示す） */
+  var prevKindBtn261 = document.getElementById('btnDrillPrevKind');
+  if (prevKindBtn261){
+    var pk261 = drillPrevKind(kind);
+    var pkLabel261 = '⏮ 前へ: ' + DRILL_KINDS[pk261].label;
+    if (prevKindBtn261.textContent !== pkLabel261)
+      prevKindBtn261.textContent = pkLabel261;
+    var kinds261 = drillKinds();
+    var pkTitle261 = 'ドリル一覧の並びで「' +
+      DRILL_KINDS[kind].name + '」の前の「' +
+      DRILL_KINDS[pk261].name + '」を選びます（一覧順' +
+      (kinds261.indexOf(pk261) + 1) + '/' + kinds261.length +
+      (kind === kinds261[0]
+        ? '。最初の前なので最後へ戻ります' : '') +
+      '。開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始。' +
+      '選んだ種類の目標・記録が左に出ます）';
+    if (prevKindBtn261.title !== pkTitle261)
+      prevKindBtn261.title = pkTitle261;
+  }
   /* 151周目: 終了後の提案を押せるボタンにする。従来は一人用
      パネルの提案文だけで、次ドリルへ進むには種類を手で選び
      直して再戦する必要があった。提案文と同じ
@@ -8509,6 +8596,21 @@ function openerCurriculumText(kind){
   }).join('→');
   return '習得順 ' + (idx + 1) + '/' + OPENER_ORDER.length + ' ' + path;
 }
+/* 255周目新機能: 習得順の次の種類。最終課題の次は最初へ戻る。
+   壊れた種類はsanitizeOpenerKindでTKI扱いになり、その次を返す。 */
+function openerNextKind(kind){
+  var k = sanitizeOpenerKind(kind);
+  var idx = OPENER_ORDER.indexOf(k);
+  return OPENER_ORDER[(idx + 1) % OPENER_ORDER.length];
+}
+/* 263周目新機能: 習得順の前の種類。最初の課題の前は最終課題へ
+   戻る。壊れた種類はsanitizeOpenerKindでTKI扱いになり、その前を返す。 */
+function openerPrevKind(kind){
+  var k = sanitizeOpenerKind(kind);
+  var idx = OPENER_ORDER.indexOf(k);
+  return OPENER_ORDER[(idx + OPENER_ORDER.length - 1) %
+    OPENER_ORDER.length];
+}
 /* 139周目: 卒業目安まで「あと何連勝か」を実記録から出す。
    成功率は表示と同じ四捨五入（60%表示で卒業）で判定し、連勝は
    記録更新（成功で+1）と同じ数え方にする（表示と矛盾させない）。
@@ -8577,6 +8679,91 @@ function sanitizeOpenerKind(v){
   /* 58周目監査: プロトタイプキー対策（sanitizeDrillKind参照） */
   return Object.prototype.hasOwnProperty.call(OPENER_TEMPLATES, v)
     ? v : 'tki';
+}
+/* 254周目監査: オープナー選択欄の横に、選んでいる種類の難易度・
+   要点と、その種類の記録（成功回数・率・ベスト）を出す。ドリル欄
+   （149周目）にはあったのにオープナー欄には無く、おまかせ（253周目）
+   の結果も画面上部の状態表示だけだったため、回転表示で欄まで
+   スクロールすると区分ナビの下に隠れて読めなかった。
+   recはopenerKindRecord相当（{plays,clears,best,streak}）。
+   壊れた記録でもNaN・100%超えの率を出さない。表示だけ。 */
+function openerSelectionText(kind, rec){
+  var k = sanitizeOpenerKind(kind);
+  var tpl = OPENER_TEMPLATES[k];
+  function statNum(v){
+    v = Math.floor(Number(v));
+    return isFinite(v) && v > 0 ? Math.min(v, 1000000) : 0;
+  }
+  var plays = statNum(rec && rec.plays);
+  var clears = Math.min(plays, statNum(rec && rec.clears));
+  var best = clears ? statNum(rec && rec.best) : 0;
+  var streak = Math.min(clears, statNum(rec && rec.streak));
+  var recText = !plays ? '記録: まだ挑戦していません'
+    : '記録: 成功' + clears + '/' + plays + '回（' +
+      Math.min(100, Math.round(clears / plays * 100)) + '%）・' +
+      (best ? 'ベスト' + formatFrames(best, true)
+            : clears ? 'ベスト記録なし' : '未成功') +
+      (streak >= 2 ? '・' + streak + '連勝中' : '');
+  return '難易度' + tpl.diff + '・' + tpl.point + '／' + recText;
+}
+function refreshOpenerSelectionNote(){
+  if (typeof document === 'undefined') return;
+  var el = document.getElementById('openerNote');
+  if (!el) return;
+  /* 表示中のセレクト値を正とする（棋譜再生中は棋譜のオープナーが
+     セレクトに出るため、保存済み選択と食い違わせない。ドリル欄と同じ） */
+  var sel = document.getElementById('openerSel');
+  var kind = sel && Object.prototype.hasOwnProperty
+      .call(OPENER_TEMPLATES, sel.value) ? sel.value : OPENER_KIND;
+  var soloStats = typeof MATCH_STATS !== 'undefined' && MATCH_STATS &&
+    MATCH_STATS.solo
+    ? MATCH_STATS.solo[typeof currentRule !== 'undefined'
+        ? currentRule : 'techmino'] : null;
+  var rec = soloStats &&
+    typeof openerKindRecord === 'function'
+    ? openerKindRecord(soloStats, kind, false) : null;
+  var text = openerSelectionText(kind, rec);
+  if (el.textContent !== text) el.textContent = text;
+  /* 263周目新機能: 「習得順の前へ」の行き先もボタン自体に出す。
+     押す前に前の種類が分かり、最初の課題では最終課題へ戻ることも示す。 */
+  var prevBtn263 = document.getElementById('btnOpenerPrev');
+  if (prevBtn263){
+    var prevKind263 = openerPrevKind(kind);
+    var prevLabel263 = '⏮ 前へ: ' +
+      OPENER_TEMPLATES[prevKind263].label;
+    if (prevBtn263.textContent !== prevLabel263)
+      prevBtn263.textContent = prevLabel263;
+    var prevTitle263 = 'おすすめ習得順（TSS→開幕テトリス→TKI→' +
+      'DT砲→パフェ）で「' + OPENER_TEMPLATES[kind].name +
+      '」の前の「' + OPENER_TEMPLATES[prevKind263].name +
+      '」を選びます' +
+      (kind === OPENER_ORDER[0]
+        ? '（最初の課題の前なので最終課題へ戻ります）' : '') +
+      '（開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始。' +
+      '選んだ種類の難易度・要点・記録が左に出ます）';
+    if (prevBtn263.title !== prevTitle263)
+      prevBtn263.title = prevTitle263;
+  }
+  /* 255周目新機能: 「習得順の次へ」の行き先をボタン自体に出す。
+     押す前に次の種類が分かり、最終課題では最初へ戻ることも示す。 */
+  var nextBtn255 = document.getElementById('btnOpenerNext');
+  if (nextBtn255){
+    var nextKind255 = openerNextKind(kind);
+    var nextLabel255 = '⏭ 次へ: ' +
+      OPENER_TEMPLATES[nextKind255].label;
+    if (nextBtn255.textContent !== nextLabel255)
+      nextBtn255.textContent = nextLabel255;
+    var nextTitle255 = 'おすすめ習得順（TSS→開幕テトリス→TKI→' +
+      'DT砲→パフェ）で「' + OPENER_TEMPLATES[kind].name +
+      '」の次の「' + OPENER_TEMPLATES[nextKind255].name +
+      '」を選びます' +
+      (kind === OPENER_ORDER[OPENER_ORDER.length - 1]
+        ? '（最終課題の次なので最初へ戻ります）' : '') +
+      '（開始は再戦ボタンで。友達対戦中は切断して戻った対戦で開始。' +
+      '選んだ種類の難易度・要点・記録が左に出ます）';
+    if (nextBtn255.title !== nextTitle255)
+      nextBtn255.title = nextTitle255;
+  }
 }
 var OPENER_KIND = 'tki';
 try {
@@ -8982,6 +9169,16 @@ function modeLabel(mode){
   return mode === 'aivs' ? 'AI対AI観戦'
     : mode === 'vs' ? 'AI対戦' : soloLabel(mode);
 }
+/* 257周目監査: 盤面エディタの戻るボタンは表示が「通常対戦に戻る」
+   固定なのに、実際は練習盤面を外して現在のモード（オープナー練習・
+   観戦・一人用など）を同じseedで開始していた。実際に始まるモードに
+   表示を合わせる（AI対戦のときだけ従来の「通常対戦に戻る」）。
+   棋譜再生中は再生前のモードで始まるため、呼び出し側でそちらを渡す */
+function editorNormalReturnLabel(mode){
+  var m = sanitizeMode(mode);
+  return m === 'vs' ? '通常対戦に戻る'
+    : modeLabel(m) + 'に戻る';
+}
 /* 135周目: 進行中の対戦がどのモード値か（クイック設定の
    「モードは次の再戦から」注記判定用。表示専用） */
 function matchModeValue(m){
@@ -9140,9 +9337,11 @@ function spectateCompareText(m, basic){
    入れ替え、観戦速度はそのままにする */
 function spectateSwapValues(left, right){
   return {
-    left:{ level:sanitizeAiLevel(right && right.level),
+    /* 258周目監査: 観戦レベルの既定は左右ともLv6（読めない値を
+       AI対戦用のLv3に化けさせない） */
+    left:{ level:sanitizeAiLevel(right && right.level, 6),
            engine:sanitizeAiEngine(right && right.engine) },
-    right:{ level:sanitizeAiLevel(left && left.level),
+    right:{ level:sanitizeAiLevel(left && left.level, 6),
             engine:sanitizeAiEngine(left && left.engine) } };
 }
 /* 観戦（AI対AI）の左右エンジン選択。通常のAI対戦は従来どおり
@@ -9480,9 +9679,31 @@ function syncModeDetailUI(){
   if (drillGrp) drillGrp.hidden = currentMode !== 'drill';
   var openerGrp = document.getElementById('openerGrp');
   if (openerGrp) openerGrp.hidden = currentMode !== 'opener';
+  /* 257周目監査: エディタの戻るボタン表示を実際に始まるモードへ。
+     棋譜再生中は再生を終了して再生前のモードで始まる */
+  var editorNormalBtn257 = document.getElementById('btnEditorNormal');
+  if (editorNormalBtn257){
+    var editorReturnMode257 = (typeof REPLAY_PLAYBACK !== 'undefined' &&
+        REPLAY_PLAYBACK && REPLAY_PLAYBACK.backup)
+      ? REPLAY_PLAYBACK.backup.mode : currentMode;
+    var editorReturnLabel257 =
+      editorNormalReturnLabel(editorReturnMode257);
+    if (editorNormalBtn257.textContent !== editorReturnLabel257)
+      editorNormalBtn257.textContent = editorReturnLabel257;
+    var editorReturnTitle257 = '練習盤面を外して、' +
+      modeLabel(sanitizeMode(editorReturnMode257)) +
+      'を同じseedで開始します' +
+      ((typeof REPLAY_PLAYBACK !== 'undefined' && REPLAY_PLAYBACK)
+        ? '（棋譜再生は終了します）' : '');
+    if (editorNormalBtn257.title !== editorReturnTitle257)
+      editorNormalBtn257.title = editorReturnTitle257;
+  }
   /* 149周目: ドリル選択欄の記録表示も同じ経路で追従させる */
   if (typeof refreshDrillSelectionNote === 'function')
     refreshDrillSelectionNote();
+  /* 254周目監査: オープナー選択欄の記録表示も同じ経路で追従させる */
+  if (typeof refreshOpenerSelectionNote === 'function')
+    refreshOpenerSelectionNote();
 }
 /* 113周目: 左AIと右AIのレベルをワンタップで入れ替える。
    観戦中は両側とも次の手から即時反映し、棋譜にも記録する
@@ -10969,39 +11190,44 @@ function sanitizePreset(src){
     if (srcCustom.lock === undefined) custom.lock = 30;
     if (srcCustom.freshLimit === undefined) custom.freshLimit = 15;
   }
+  /* 258周目監査: 任意項目は「項目なし＝null＝読込時に現在の設定を
+     変えない」が前提なのに、壊れた値（文字列・オブジェクト等）は
+     既定値（観戦Lv3・速度1倍・自動エンジン・自動調整OFF・
+     TKI・掘りドリル）に化け、読込で現在の観戦Lv6/Lv6等を
+     黙って上書きしていた。読めない値は項目なしと同じnullにする
+     （範囲外の数値は従来どおり上限・下限へ丸める） */
+  function optLevel258(v){
+    return isFinite(parseInt(v, 10)) ? sanitizeAiLevel(v) : null;
+  }
+  function optEngine258(v){
+    return AI_ENGINES.indexOf(v) >= 0 ? v : null;
+  }
   return {
     name:name,
     rule:rule,
     mode:sanitizeMode(src.mode),
-    spectateLevel:(src.spectateLevel === undefined ||
-      src.spectateLevel === null) ? null
-      : sanitizeAiLevel(src.spectateLevel),
+    spectateLevel:optLevel258(src.spectateLevel),
     /* 旧プリセット（openerなし）はnullにして、読込時に現在の
        オープナー選択を変えない */
-    opener:src.opener ? sanitizeOpenerKind(src.opener) : null,
-    drill:src.drill ? sanitizeDrillKind(src.drill) : null,
+    opener:Object.prototype.hasOwnProperty.call(
+      OPENER_TEMPLATES, src.opener) ? src.opener : null,
+    drill:Object.prototype.hasOwnProperty.call(
+      DRILL_KINDS, src.drill) ? src.drill : null,
     aiLevel:isFinite(ai) ? Math.max(0, Math.min(6, ai)) : 3,
     /* 旧プリセットの性格フィールド（aiPersonality等）は無視する */
     /* 83周目: 観戦速度と自動調整もプリセットに含める。旧プリセット
        （項目なし）はnullにして、読込時に現在の設定を変えない */
-    spectateSpeed:(src.spectateSpeed === undefined ||
-      src.spectateSpeed === null) ? null
-      : sanitizeSpectateSpeed(src.spectateSpeed),
+    spectateSpeed:[0.5, 1, 1.5, 2, 3].indexOf(
+      parseFloat(src.spectateSpeed)) >= 0
+      ? sanitizeSpectateSpeed(src.spectateSpeed) : null,
     /* 観戦エンジン（左右）。旧プリセットはnullで現在の選択を変えない */
-    spectateLeftEngine:(src.spectateLeftEngine === undefined ||
-      src.spectateLeftEngine === null) ? null
-      : sanitizeAiEngine(src.spectateLeftEngine),
-    spectateRightEngine:(src.spectateRightEngine === undefined ||
-      src.spectateRightEngine === null) ? null
-      : sanitizeAiEngine(src.spectateRightEngine),
+    spectateLeftEngine:optEngine258(src.spectateLeftEngine),
+    spectateRightEngine:optEngine258(src.spectateRightEngine),
     /* 観戦右AIレベル（AI対戦のaiLevelとは別）。旧プリセットは
        nullで、観戦プリセット読込時は旧来どおりaiLevelを右に使う */
-    spectateRightLevel:(src.spectateRightLevel === undefined ||
-      src.spectateRightLevel === null) ? null
-      : sanitizeAiLevel(src.spectateRightLevel),
-    autoAdjust:(src.autoAdjust === undefined ||
-      src.autoAdjust === null) ? null
-      : sanitizeAutoAdjust({ mode:src.autoAdjust }).mode,
+    spectateRightLevel:optLevel258(src.spectateRightLevel),
+    autoAdjust:['off', 'level', 'handicap', 'both'].indexOf(
+      src.autoAdjust) >= 0 ? src.autoAdjust : null,
     ft:sanitizeFT(src.ft),
     handicap:sanitizeHandicap(src.handicap),
     custom:onlineSerializeCustomSafe(custom),
@@ -20442,11 +20668,13 @@ function replayInfoText(data){
        Object.prototype.hasOwnProperty.call(DRILL_KINDS, data.drill)
         ? '・' + DRILL_KINDS[data.drill].label : ''));
   else if (spectate)
+    /* 258周目監査: sanitizeReplayDataと同じく観戦レベルの
+       既定は左右ともLv6（表示だけLv3に化けないように） */
     parts.push('AI対AI観戦 左' +
       aiEngineLabel(spectate.leftEngine, data.rule) + ' Lv' +
-      sanitizeAiLevel(spectate.leftLevel) +
+      sanitizeAiLevel(spectate.leftLevel, 6) +
       ' vs 右' + aiEngineLabel(spectate.rightEngine, data.rule) +
-      ' Lv' + sanitizeAiLevel(spectate.rightLevel));
+      ' Lv' + sanitizeAiLevel(spectate.rightLevel, 6));
   else if (data.online) parts.push('友達対戦');
   else if (tournament)
     parts.push('勝ち上がり Lv' +
@@ -32380,7 +32608,14 @@ var KEY_MAP_DEFAULT = { /* Techmino KEY_MAP */
 var KEY_CUSTOM = {}; /* key -> act（ユーザーが変更した分だけ） */
 try {
   var kcRaw = TB_STORE.getItem('tetorisubot-keys-v1');
-  if (kcRaw){ var kc = JSON.parse(kcRaw); if (kc && typeof kc === 'object') KEY_CUSTOM = kc; }
+  /* 256周目監査: 設定JSON読み込み（122/146/224周目）は
+     sanitizeKeyCustomImportで固定キーR/P・未知の操作・重複・
+     死にキーを捨てていたのに、保存値の読み込みだけ素通しだった。
+     壊れた保存値（{"r":"left"}等）では表示上R=左移動なのに
+     Rは固定の再戦が優先され左移動が無反応になったり、未知の
+     操作で初期キーが消えたりしていた。読み込みも同じ正規化を通す */
+  if (kcRaw) KEY_CUSTOM =
+    sanitizeKeyCustomImport(JSON.parse(kcRaw));
 } catch(e){}
 function buildKeyMap(){
   var map = {}, k, overridden = {};
@@ -32712,15 +32947,29 @@ try {
         Object.keys(ms.byLevel).slice(0, 50).forEach(function(lk){
           var bl = ms.byLevel[lk];
           if (!bl || typeof bl !== 'object') return;
+          /* 259周目監査: キーをそのまま受けていたため、壊れた
+             保存値の任意キー（__proto__・「foo Lv9」・長大な文字列）
+             が戦績コピー・CSVにそのまま出たり、__proto__代入で
+             byLevelのプロトタイプが差し替わったり、Lv9/Lv10が
+             Lv6/Lv1として推定Rに混ざったりしていた。正規キー
+             （techmino/ppt2 Lv0〜6。旧形式の「Lv3」単独は
+             techmino扱い）へ寄せ、それ以外は捨てる。
+             同じ正規キーへ寄る分は合算する */
+          var km259 = /^(?:(techmino|ppt2) )?Lv([0-6])$/.exec(lk);
+          if (!km259) return;
+          var nk259 = (km259[1] || 'techmino') + ' Lv' + km259[2];
           var g = Math.floor(Number(bl.g)), w = Math.floor(Number(bl.w));
           /* 218周目監査: レベル別試合数の巨大値が合算で
              Infinityになり推定Rが-Infinity/NaNになっていた */
           var g197 = isFinite(g) && g >= 0
             ? Math.min(1000000, g) : 0;
-          MATCH_STATS.byLevel[lk] = {
-            g:g197,
+          var w197 = isFinite(w) && w >= 0 ? Math.min(w, g197) : 0;
+          var cur259 = MATCH_STATS.byLevel[nk259];
+          if (cur259){
+            cur259.g = Math.min(1000000, cur259.g + g197);
             /* 197周目監査: 勝ち数が試合数を超えないよう揃える */
-            w:isFinite(w) && w >= 0 ? Math.min(w, g197) : 0 };
+            cur259.w = Math.min(cur259.g, cur259.w + w197);
+          } else MATCH_STATS.byLevel[nk259] = { g:g197, w:w197 };
         });
       }
     } }
@@ -32874,9 +33123,12 @@ function levelRecordTotals(byLevel){
   for (var lv = 0; lv <= 6; lv++)
     totals.push({ level:lv, g:0, w:0, byRule:{} });
   Object.keys(byLevel || {}).forEach(function(k){
-    var m = /Lv(\d)/.exec(k);
+    /* 259周目監査: Lv9をLv6へ丸めたりLv10をLv1と読んだり
+       しない（読込時の正規化を通っていない値でも推定Rへ
+       混ぜない）。Lv0〜6の単独表記だけ受ける */
+    var m = /Lv([0-6])(?!\d)/.exec(k);
     if (!m) return;
-    var lv2 = Math.max(0, Math.min(6, parseInt(m[1], 10)));
+    var lv2 = parseInt(m[1], 10);
     var b = byLevel[k] || {};
     /* 218周目監査: 読込時の上限を通っていない値でも合算が
        Infinityにならないよう、ここでも有限値・上限で受ける */
@@ -44263,6 +44515,82 @@ function initDOM(){
      ['ドリル',['ドリル','一人用']],
      /* 253周目: オープナーおまかせも表示そのままで引けるように */
      ['オープナーおまかせ',['オープナー','おまかせ']],
+     /* 254周目監査: オープナー欄の横の記録表示も引けるように */
+     ['オープナー記録',['オープナー','成功率']],
+     /* 259周目: ドリル一覧順の次へも表示そのままで引けるように */
+     ['一覧順の次へ',['ドリル','おまかせ']],
+     ['ドリル次へ',['ドリル','おまかせ']],
+     ['次のドリル',['ドリル','おまかせ']],
+     /* 261周目: ドリル一覧順の前へも表示そのままで引けるように */
+     ['一覧順の前へ',['ドリル','おまかせ']],
+     ['ドリル前へ',['ドリル','おまかせ']],
+     ['前のドリル',['ドリル','おまかせ']],
+     /* 261周目監査: 操作設定の見出し「初期値はTechmino本家
+        デフォルト」そのまま・「本家」「デフォルト」で遊び方検索が
+        0件だった（ぷよぷよテトリス標準側は本文にあって当たって
+        いた）。初期値の説明がある項目の語へ寄せる */
+     ['techmino本家デフォルト',['操作設定','初期値']],
+     ['本家デフォルト',['操作設定','初期値']],
+     ['本家',['操作設定','初期値']],
+     ['デフォルト',['操作設定','初期値']],
+     /* 260周目監査: 設定ラベルの見出し語そのまま（表示テーマ・
+        盤面幅・重力・受け上限・fieldW等）で遊び方検索が0件
+        だった。全ラベル見出しを機械照合し、説明のある項目の
+        語（カスタム・操作設定・テーマ等）へ寄せる */
+     ['表示テーマ',['テーマ']],
+     ['盤面幅',['カスタム']],
+     ['盤面高さ',['カスタム']],
+     ['盤面表示',['カスタム']],
+     ['fieldw',['カスタム']],
+     ['fieldh',['カスタム']],
+     ['重力',['カスタム','落下']],
+     ['落下速度',['カスタム','落下']],
+     ['ライン落下',['カスタム','落下']],
+     ['ぷよテト2重力加速',['カスタム','ぷよテト2']],
+     ['出現猶予',['カスタム','出現']],
+     ['出現短縮',['カスタム','出現']],
+     ['受け上限',['カスタム','おじゃま']],
+     ['bufferlimit',['カスタム','おじゃま']],
+     ['高さ上限',['カスタム','高さ']],
+     ['heightlimit',['カスタム','高さ']],
+     ['ホールド方式',['カスタム','ホールド']],
+     ['イベント',['カスタム','eventset']],
+     ['おじゃま速度',['カスタム','おじゃま']],
+     ['おじゃま発生までの猶予',['カスタム','おじゃま']],
+     ['一度にせり上がる上限',['カスタム','せり上がり']],
+     ['穴が変わる確率',['カスタム','穴']],
+     ['ospin',['カスタム','ホールド']],
+     ['b2bkill',['カスタム']],
+     ['bone',['カスタム']],
+     ['deepdrop',['カスタム','落下']],
+     ['finekill',['カスタム']],
+     ['missionkill',['カスタム','ミッション']],
+     ['ソフトドロップdas',['操作設定','ソフトドロップ']],
+     ['ソフトドロップarr',['操作設定','ソフトドロップ']],
+     ['irs',['操作設定','キー割当']],
+     ['ims',['操作設定','キー割当']],
+     ['ihs',['操作設定','キー割当']],
+     ['瞬間移動キー',['操作設定']],
+     /* 255周目: 習得順の次へも表示そのままで引けるように */
+     ['習得順の次へ',['オープナー','習得順']],
+     ['次のオープナー',['オープナー','習得順']],
+     ['オープナー次へ',['オープナー','習得順']],
+     /* 263周目: 習得順の前へも表示そのままで引けるように */
+     ['習得順の前へ',['オープナー','習得順']],
+     ['前のオープナー',['オープナー','習得順']],
+     ['オープナー前へ',['オープナー','習得順']],
+     /* 257周目: オープナー欄の「AI対戦に戻る」と、エディタの
+        モード追従の戻るボタンも表示そのままで引けるように */
+     ['オープナー戻る',['オープナー','ai対戦に戻る']],
+     ['オープナー練習に戻る',['オープナー','盤面エディタ']],
+     ['練習盤面を外す',['盤面エディタ','練習盤面']],
+     /* 256周目監査: ボタン表示の途中まで（「この設定で再戦」
+        「直近の対戦の棋譜」「1を読み込む」）が検索0件だった。
+        括弧付きの全体では引けるのに基底部分で引けなかったため
+        基底語を登録する */
+     ['この設定で再戦',['対戦前確認','再戦']],
+     ['直近の対戦の棋譜',['棋譜','対戦履歴']],
+     ['読み込む',['読み込','盤面エディタ','スロット']],
      ['おまかせ',['おまかせ','ドリル','オープナー']],
      ['パフェ',['パフェ','用語集']],
      ['実況',['実況','実況範囲']],
@@ -45891,13 +46219,21 @@ function initDOM(){
   document.getElementById('btnEditorNormal').addEventListener('click',
     function(ev){
       ev.currentTarget.blur();
+      /* 258周目監査: 257周目でボタン表示がモード追従になったのに
+         ガード文だけ「通常対戦に戻れません」固定で、表示が
+         「オープナー練習に戻る」等のとき食い違っていた。
+         ボタン表示そのものを使って案内する */
+      var editorBackLabel258 = ev.currentTarget.textContent ||
+        '通常対戦に戻る';
       if (VK_EDIT){
-        editorStatusEl.textContent = 'ボタン編集中は通常対戦に戻れません';
+        editorStatusEl.textContent =
+          'ボタン編集中は「' + editorBackLabel258 + '」は使えません';
         return;
       }
       if (onlineBusyForLocalStart()){
         editorStatusEl.textContent =
-          '友達対戦の接続・待機中は通常対戦に戻れません';
+          '友達対戦の接続・待機中は「' + editorBackLabel258 +
+          '」は使えません';
         return;
       }
       if (REPLAY_PLAYBACK) exitReplayPlayback();
@@ -46042,41 +46378,48 @@ function initDOM(){
     });
   /* ドリル中でも通常AI対戦へ戻れるボタン。モード変更は「次の再戦
      から」だけだと戻り方が分かりにくかったため、モードをAI対戦へ
-     切り替えてそのままカウントダウンから開始する */
-  var btnDrillBackVs = document.getElementById('btnDrillBackVs');
-  if (btnDrillBackVs)
-    btnDrillBackVs.addEventListener('click', function(){
-      btnDrillBackVs.blur();
-      if (typeof VK_EDIT !== 'undefined' && VK_EDIT){
-        setStatus('ボタン編集中はAI対戦に戻れません' +
-          '（編集を完了してから）');
-        return;
-      }
-      if (REPLAY_PLAYBACK){
-        setStatus('棋譜再生中はAI対戦に戻れません' +
-          '（再生を終了してから）');
-        return;
-      }
-      if (onlineBusyForLocalStart()){
-        setStatus('友達対戦の接続・対戦中はAI対戦に戻れません' +
-          '（切断してから）');
-        return;
-      }
-      var modeSelBack2 = document.getElementById('modeSel');
-      if (modeSelBack2){
-        modeSelBack2.value = 'vs';
-        modeSelBack2.dispatchEvent(new Event('change',
-          { bubbles:true }));
-      } else {
-        currentMode = 'vs';
-        saveMode();
-        syncSpectateUI();
-      }
-      stopTournament();
-      closeMenu();
-      restart(Math.floor(Math.random() * 1000000000),
-        { clearPractice:true });
-    });
+     切り替えてそのままカウントダウンから開始する。
+     257周目新機能: オープナー欄にも同じ「AI対戦に戻る」を付け、
+     ガード（ボタン編集・棋譜再生・友達対戦）も含めて配線を共用する */
+  function backToVsFromPractice257(btn){
+    btn.blur();
+    if (typeof VK_EDIT !== 'undefined' && VK_EDIT){
+      setStatus('ボタン編集中はAI対戦に戻れません' +
+        '（編集を完了してから）');
+      return;
+    }
+    if (REPLAY_PLAYBACK){
+      setStatus('棋譜再生中はAI対戦に戻れません' +
+        '（再生を終了してから）');
+      return;
+    }
+    if (onlineBusyForLocalStart()){
+      setStatus('友達対戦の接続・対戦中はAI対戦に戻れません' +
+        '（切断してから）');
+      return;
+    }
+    var modeSelBack2 = document.getElementById('modeSel');
+    if (modeSelBack2){
+      modeSelBack2.value = 'vs';
+      modeSelBack2.dispatchEvent(new Event('change',
+        { bubbles:true }));
+    } else {
+      currentMode = 'vs';
+      saveMode();
+      syncSpectateUI();
+    }
+    stopTournament();
+    closeMenu();
+    restart(Math.floor(Math.random() * 1000000000),
+      { clearPractice:true });
+  }
+  ['btnDrillBackVs', 'btnOpenerBackVs'].forEach(function(id257){
+    var btn257 = document.getElementById(id257);
+    if (btn257)
+      btn257.addEventListener('click', function(){
+        backToVsFromPractice257(btn257);
+      });
+  });
   var spectateLevelEl = document.getElementById('spectateLevel');
   if (spectateLevelEl){
     spectateLevelEl.value = String(SPECTATE_LEFT.level);
@@ -46291,21 +46634,31 @@ function initDOM(){
          出なかった（ハンデ・先勝と同じ扱いにする） */
       var autoDiff210 = setPendingBaseline204('autoAdjust',
         prevAuto210, AUTO_ADJUST.mode);
+      /* 254周目監査: 一人用・友達対戦中に変えると「次の対戦から
+         反映」と出ていたが、次の対戦（一人用／友達再戦）では
+         自動調整は効かず、体感ガイドの「通常AI対戦のみ／
+         友達対戦中は自動調整なし」と食い違っていた */
+      var autoWhen254 = TOURNAMENT.active
+        ? '勝ち上がり終了後の通常対戦から'
+        : match && match.online
+          ? '友達対戦を終えてAI対戦に戻ってから'
+        : currentMode === 'aivs' ? 'AI対戦に戻ってから'
+        : currentMode !== 'vs'
+          ? modeLabel(currentMode) +
+            'では効かず、AI対戦に戻ってから'
+          : '次の対戦から';
       markSettingsPending(!autoDiff210
         ? 'ハンデ自動調整を' +
           (AUTO_ADJUST.mode === 'off' ? 'OFF' : 'ON') +
           'に戻しました（変更前の設定です' +
           pendingRevertedNote204('autoAdjust')
         : AUTO_ADJUST.mode === 'off'
-        ? 'ハンデ自動調整をOFFにしました（次の対戦から反映）'
+        ? 'ハンデ自動調整をOFFにしました（' + autoWhen254 + '反映）'
         : 'ハンデ自動調整ON: AI対戦で2連勝／2連敗するたびに' +
           (AUTO_ADJUST.mode === 'level' ? 'AIレベル'
            : AUTO_ADJUST.mode === 'handicap' ? 'ハンデ'
            : 'AIレベル／ハンデ') +
-          'を1段上下します（' +
-          (TOURNAMENT.active ? '勝ち上がり終了後の通常対戦から'
-           : currentMode === 'aivs' ? 'AI対戦に戻ってから'
-            : '次の対戦から') + '反映）',
+          'を1段上下します（' + autoWhen254 + '反映）',
         'autoAdjust', autoDiff210);
       refreshAiGuide();
     });
@@ -46376,6 +46729,8 @@ function initDOM(){
     recordSettingDiffs(match, settingsBefore);
     updateRulePanel();
     refreshDailyPanel(); /* 日替わりの現在の条件表示を合わせる */
+    /* 254周目監査: オープナー記録はルール別なので欄の横も合わせる */
+    refreshOpenerSelectionNote();
     if (window.refreshAiRating) window.refreshAiRating();
     refreshAiGuide();
     vkSelected = null;
@@ -46636,10 +46991,20 @@ function initDOM(){
       saveOpenerKind();
       var openerDiff204 = setPendingBaseline204('opener',
         prevOpener204, OPENER_KIND);
+      refreshOpenerSelectionNote(); /* 254周目監査: 欄の横の記録も切替 */
+      /* 254周目監査: 友達対戦中にモードだけオープナーへ変えて
+         種類を変えると「次の再戦から反映」と出ていたが、次の
+         再戦は友達再戦でオープナーは始まらなかった */
       markSettingsPending(OPENER_TEMPLATES[OPENER_KIND].name +
         (!openerDiff204
           ? 'に戻しました（変更前の種類です' +
             pendingRevertedNote204('opener')
+          : match && match.online
+          ? currentMode === 'opener'
+            ? 'は友達対戦では効きません' +
+              '（切断して戻った対戦から反映されます）'
+            : 'は友達対戦では効きません' +
+              '（モード「オープナー練習」の対戦から反映されます）'
           : currentMode === 'opener'
           ? 'は次の再戦から反映されます'
           : 'は、モード「オープナー練習」の次の再戦から反映されます'),
@@ -46667,10 +47032,18 @@ function initDOM(){
       refreshDrillSelectionNote(); /* 149周目: 選んだ種類の記録へ切替 */
       var drillDiff204 = setPendingBaseline204('drill',
         prevDrill204, DRILL_KIND);
+      /* 254周目監査: オープナーと同じく、友達対戦中の「次の再戦
+         から反映」は友達再戦と食い違っていた */
       markSettingsPending(DRILL_KINDS[DRILL_KIND].name +
         (!drillDiff204
           ? 'に戻しました（変更前の種類です' +
             pendingRevertedNote204('drill')
+          : match && match.online
+          ? currentMode === 'drill'
+            ? 'は友達対戦では効きません' +
+              '（切断して戻った対戦から反映されます）'
+            : 'は友達対戦では効きません' +
+              '（モード「練習ドリル」の対戦から反映されます）'
           : currentMode === 'drill'
           ? 'は次の再戦から反映されます'
           : 'は、モード「練習ドリル」の次の再戦から反映されます'),
@@ -46697,7 +47070,63 @@ function initDOM(){
       drillEl.dispatchEvent(new Event('change', { bubbles:true }));
       setStatus('おまかせで「' + DRILL_KINDS[kind].name +
         '」を選びました（' + DRILL_KINDS[kind].goalText +
-        '）。再戦ボタンで開始します');
+        (match && match.online
+          ? '）。友達対戦では効かず、切断して戻った対戦で開始します'
+          : '）。再戦ボタンで開始します'));
+    });
+  /* 259周目新機能: ドリル一覧順の次へ。選択だけを進め（開始は
+     再戦ボタン）、既存のchange配線を通すので保存・反映注記・
+     プリセット一致判定・欄横の記録は手で選んだときと揃う */
+  var btnDrillNextKind = document.getElementById('btnDrillNextKind');
+  if (btnDrillNextKind)
+    btnDrillNextKind.addEventListener('click', function(){
+      btnDrillNextKind.blur();
+      if (REPLAY_PLAYBACK){
+        setStatus('棋譜再生中はドリルを変更できません');
+        return;
+      }
+      if (!drillEl) return;
+      var prevKind259 = DRILL_KIND;
+      var kind = drillNextKind(prevKind259);
+      drillEl.value = kind;
+      drillEl.dispatchEvent(new Event('change', { bubbles:true }));
+      var kinds259 = drillKinds();
+      setStatus('一覧順の次へ: 「' + DRILL_KINDS[kind].name +
+        '」を選びました（一覧順' +
+        (kinds259.indexOf(kind) + 1) + '/' + kinds259.length +
+        '・' + DRILL_KINDS[kind].goalText +
+        (prevKind259 === kinds259[kinds259.length - 1]
+          ? '。最後の次なので最初へ戻りました' : '') +
+        (match && match.online
+          ? '）。友達対戦では効かず、切断して戻った対戦で開始します'
+          : '）。再戦ボタンで開始します'));
+    });
+  /* 261周目新機能: ドリル一覧順の前へ。選択だけを戻し（開始は
+     再戦ボタン）、既存のchange配線を通すので保存・反映注記・
+     プリセット一致判定・欄横の記録は手で選んだときと揃う */
+  var btnDrillPrevKind = document.getElementById('btnDrillPrevKind');
+  if (btnDrillPrevKind)
+    btnDrillPrevKind.addEventListener('click', function(){
+      btnDrillPrevKind.blur();
+      if (REPLAY_PLAYBACK){
+        setStatus('棋譜再生中はドリルを変更できません');
+        return;
+      }
+      if (!drillEl) return;
+      var prevKind261 = DRILL_KIND;
+      var kind = drillPrevKind(prevKind261);
+      drillEl.value = kind;
+      drillEl.dispatchEvent(new Event('change', { bubbles:true }));
+      var kinds261 = drillKinds();
+      setStatus('一覧順の前へ: 「' + DRILL_KINDS[kind].name +
+        '」を選びました（一覧順' +
+        (kinds261.indexOf(kind) + 1) + '/' + kinds261.length +
+        '・' + DRILL_KINDS[kind].goalText +
+        (prevKind261 === kinds261[0]
+          ? '。最初の前なので最後へ戻りました' : '') +
+        (match && match.online
+          ? '）。友達対戦では効かず、切断して戻った対戦で開始します'
+          : '）。再戦ボタンで開始します'));
     });
   /* 253周目新機能: オープナーおまかせ。ドリル（167周目）には
      あったのにオープナーには無く、5種を回すのに毎回手で
@@ -46721,7 +47150,67 @@ function initDOM(){
       setStatus('おまかせで「' + OPENER_TEMPLATES[kind].name +
         '」を選びました（難易度' + OPENER_TEMPLATES[kind].diff +
         '・' + OPENER_TEMPLATES[kind].point +
-        '）。再戦ボタンで開始します');
+        (match && match.online
+          ? '）。友達対戦では効かず、切断して戻った対戦で開始します'
+          : '）。再戦ボタンで開始します'));
+    });
+  /* 263周目新機能: オープナー習得順の前へ。行き過ぎたときや
+     一つ前へ復習に戻るときに手で選び直さず戻れる。選択だけを
+     戻し（開始は再戦ボタン）、既存のchange配線を通すので保存・
+     反映注記・プリセット一致判定・欄横の記録は手で選んだときと揃う */
+  var btnOpenerPrev = document.getElementById('btnOpenerPrev');
+  if (btnOpenerPrev)
+    btnOpenerPrev.addEventListener('click', function(){
+      btnOpenerPrev.blur();
+      if (REPLAY_PLAYBACK){
+        setStatus('棋譜再生中はオープナーを変更できません');
+        return;
+      }
+      if (!openerEl) return;
+      var prevKind263 = OPENER_KIND;
+      var kind = openerPrevKind(prevKind263);
+      openerEl.value = kind;
+      openerEl.dispatchEvent(new Event('change', { bubbles:true }));
+      var pos263 = OPENER_ORDER.indexOf(kind) + 1;
+      setStatus('習得順の前へ: 「' + OPENER_TEMPLATES[kind].name +
+        '」を選びました（習得順' + pos263 + '/' +
+        OPENER_ORDER.length + '・難易度' +
+        OPENER_TEMPLATES[kind].diff + '・' +
+        OPENER_TEMPLATES[kind].point +
+        (prevKind263 === OPENER_ORDER[0]
+          ? '。最初の課題の前なので最終課題へ戻りました' : '') +
+        (match && match.online
+          ? '）。友達対戦では効かず、切断して戻った対戦で開始します'
+          : '）。再戦ボタンで開始します'));
+    });
+  /* 255周目新機能: オープナー習得順の次へ。卒業目安で「次は○○へ」
+     と出ても、種類を手で選び直す必要があった。選択だけを進め
+     （開始は再戦ボタン）、既存のchange配線を通すので保存・
+     反映注記・プリセット一致判定・欄横の記録は手で選んだときと揃う */
+  var btnOpenerNext = document.getElementById('btnOpenerNext');
+  if (btnOpenerNext)
+    btnOpenerNext.addEventListener('click', function(){
+      btnOpenerNext.blur();
+      if (REPLAY_PLAYBACK){
+        setStatus('棋譜再生中はオープナーを変更できません');
+        return;
+      }
+      if (!openerEl) return;
+      var prevKind255 = OPENER_KIND;
+      var kind = openerNextKind(prevKind255);
+      openerEl.value = kind;
+      openerEl.dispatchEvent(new Event('change', { bubbles:true }));
+      var pos255 = OPENER_ORDER.indexOf(kind) + 1;
+      setStatus('習得順の次へ: 「' + OPENER_TEMPLATES[kind].name +
+        '」を選びました（習得順' + pos255 + '/' +
+        OPENER_ORDER.length + '・難易度' +
+        OPENER_TEMPLATES[kind].diff + '・' +
+        OPENER_TEMPLATES[kind].point +
+        (prevKind255 === OPENER_ORDER[OPENER_ORDER.length - 1]
+          ? '。最終課題の次なので最初へ戻りました' : '') +
+        (match && match.online
+          ? '）。友達対戦では効かず、切断して戻った対戦で開始します'
+          : '）。再戦ボタンで開始します'));
     });
   /* フィネス表示: 保存済み設定を表示に合わせ、即時反映（計測は常時） */
   var finesseEl = document.getElementById('finesseSel');
@@ -49417,6 +49906,8 @@ function initDOM(){
   window.refreshStatsPanel = function(){
     /* 149周目: ドリル終了・統計リセットで記録表示も追従させる */
     refreshDrillSelectionNote();
+    /* 254周目監査: オープナー終了・統計リセットでも追従させる */
+    refreshOpenerSelectionNote();
     var el = document.getElementById('statsText');
     if (el) el.textContent = statsSummaryText();
     var cards = document.getElementById('statsCards');
@@ -52292,6 +52783,8 @@ if (typeof module !== 'undefined' && module.exports){
     drillNextSuggestionKind:drillNextSuggestionKind,
     drillSelectionText:drillSelectionText,
     refreshDrillSelectionNote:refreshDrillSelectionNote,
+    openerSelectionText:openerSelectionText,
+    refreshOpenerSelectionNote:refreshOpenerSelectionNote,
     audioStatusText:audioStatusText,
     audioQuickStatusText:audioQuickStatusText,
     vibrateStatusText:vibrateStatusText,
@@ -52324,6 +52817,7 @@ if (typeof module !== 'undefined' && module.exports){
     getMode:function(){ return currentMode; },
     setMode:function(m){ currentMode = sanitizeMode(m); },
     sanitizeMode:sanitizeMode, modeLabel:modeLabel,
+    editorNormalReturnLabel:editorNormalReturnLabel,
     getSpectateLeft:function(){ return SPECTATE_LEFT; },
     setSpectateLeft:function(v){
       SPECTATE_LEFT = { level:sanitizeAiLevel(v && v.level),
@@ -52420,6 +52914,8 @@ if (typeof module !== 'undefined' && module.exports){
     openerGuideText:openerGuideText,
     OPENER_ORDER:OPENER_ORDER,
     openerCurriculumText:openerCurriculumText,
+    openerNextKind:openerNextKind,
+    openerPrevKind:openerPrevKind,
     openerAdvanceText:openerAdvanceText,
     openerClearsToGraduate:openerClearsToGraduate,
     openerProgressText:openerProgressText,
@@ -52595,6 +53091,7 @@ if (typeof module !== 'undefined' && module.exports){
     highlightJudge:highlightJudge, highlightOnWinRate:highlightOnWinRate,
     slideTopHighlights:slideTopHighlights,
     DRILL_KINDS:DRILL_KINDS, sanitizeDrillKind:sanitizeDrillKind,
+    drillNextKind:drillNextKind, drillPrevKind:drillPrevKind,
     drillProgressValue:drillProgressValue,
     drillResultText:drillResultText, drillOnLock:drillOnLock,
     drillGrade:drillGrade, drillHintText:drillHintText,
