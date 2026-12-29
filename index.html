@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja" data-rot="left">
 <head>
-<!-- build: cycles-329-420 -->
+<!-- build: cycles-421-422 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -9555,9 +9555,18 @@
         おじゃまブロックには斜めの筋が入ります。
         操作中ミノとゴーストには外周だけの縁取りが付き、形を1つの塊として読めます。
         接地してロックが近づくと縁が橙→赤に変わり、太くもなります。
-        盤面横の赤いゲージは、次に置くとせり上がるおじゃまの段数です
-        （Techmino準拠では消去なしで置いたときだけ上がり、ぷよテト2準拠では
+        盤面右脇の縦バーはTechmino本家と同じおじゃま予告で、攻撃の
+        かたまりごとに区切られたセグメントが下から積み上がります
+        （高さ=段数、色は攻撃の大きさで変わり、カウントダウン中は
+        白い目盛りと満ちていく色、せり上がり可能になると点滅します。
+        合計8段以上では盤面右端に大きな赤い数字も出ます。
+        Techmino準拠では消去なしで置いたときだけ上がり、ぷよテト2準拠では
         RENが繋がっている間も、相殺しきれない分が置くたびに上がります）。
+        統計欄のパネルには「受ける」合計の大きな数字（1-3黄・4-7橙・
+        8以上赤）と「送った」直近・累計も常時出ます。消去時は本家どおり
+        盤面中央に消去名（TETRIS・T-spin Double等）、その下に
+        REN（2連続目から「1 REN」、21連続以上は「MEGAREN」）、
+        さらに下に送るライン数が約1秒だけ出ます。
         上部のバーはリアルタイム勝率（左があなた。HOLD〜NEXTの幅まで広がり、
         25/75%目盛りと優勢／互角／劣勢の表示・境界の三角マーカー・
         約3秒前との勢い（▲+8ptのように変化量つき）・先勝ピップが出ます。右側（相手）には斜線が入るので、
@@ -11172,12 +11181,18 @@
     保存済みのBGMは最初のタップ／キーで開始し、友達対戦では
     ホストの、棋譜再生では棋譜のBGMに追従します。大きな効果音の
     瞬間はBGMが自動で下がります（ダッキング）。
-    盤面横のゲージは溜まっているおじゃま段数（1段ごとに区切り線）で、明るい赤が
-    「次にロックしたらせり上がる分（Techmino準拠では消去なしで置いたときだけ。
-    ぷよテト2準拠ではREN中も相殺しきれない分が上がる）」、橙が「猶予中でまだ上がらない分」
-    です。攻撃行の「予告N（明A・猶B・次X秒）」でも同じ内訳と次の
-    猶予明け時刻が読めます。自分の猶予中は残り秒数が出て、せり上がり可能が6段以上になると
-    ゲージ上端と盤面枠が赤く警告します。RENバッジには次に消したときの
+    盤面右脇の縦バーはTechmino本家のおじゃま予告で、攻撃のかたまりごとに
+    区切られたセグメントが下から積み上がります（高さ=段数。色は攻撃の
+    大きさで濃灰→白・灰→白・薄紫→白・薄赤→白・濃緑→水色と変わり、
+    カウントダウン中は白い目盛り線が入って終了色が上から満ちていき、
+    せり上がり可能になると2色で点滅します。合計8段以上では盤面右端に
+    大きな赤い数字が出て、多いほど大きく点滅し、20段を超えると揺れます）。
+    攻撃行の「予告N（明A・猶B・次X秒）」でも同じ内訳と次の
+    猶予明け時刻が読め、統計パネルの「受ける」大きな数字と
+    「送った」直近・累計でも常時確認できます。せり上がり可能が6段以上に
+    なると盤面枠も赤く警告します。消去時は盤面中央に本家どおり消去名・
+    REN（2連続目「1 REN」〜21連続以上「MEGAREN」）・送るライン数が
+    約1秒出ます。RENバッジには次に消したときの
     ボーナス（ぷよテト2）が併記され、勝率バーには25/75%目盛り・
     優勢／互角／劣勢の表示と約3秒前との勢い（▲▼）が出ます。
     ゲーム終了時は画面中央に「再戦（同じseed）」と「新しいseedで再戦」のボタンが出るので、
@@ -24158,8 +24173,10 @@ function makePlayer(isAI, seed){
   return {
     isAI:isAI, board:emptyBoard(), rng:mulberry32(seed),
     queue:[], hold:null, canHold:true, holdLeft:1, cur:null,
-    pending:[], garbageHoleCarry:null, b2b:0, combo:0, pcCount:0,
+    pending:[], pendingFx:[], bufferSumShown:0, bufferShownFrame:0,
+    garbageHoleCarry:null, b2b:0, combo:0, pcCount:0,
     sentTotal:0, atkTotal:0, offTotal:0, pieces:0, lines:0, maxRen:0, dead:false,
+    lastSentShown:0, bonusTexts:[],
     areTimer:0, gravTimer:0, lockTimer:0,
     freshLeft:Infinity, maxYReached:-999,
     lastLockFrame:-9999, lastLockAuto:false,
@@ -24329,14 +24346,42 @@ function refillQueue(p){
 function pendingTotal(p){
   return p.pending.reduce(function(s,b){ return s+b.lines; }, 0);
 }
+/* Techmino本家Player:receiveの攻撃レベル（表示色用）。
+   lv=min(floor(send^0.69),5): 1-2段=1、3-4段=2、5-7段=3、
+   8-10段=4、11段以上=5。相殺で段数が減ってもlvは受けた時のまま */
+function attackLv(lines){
+  var n = Number(lines);
+  if (!isFinite(n) || n <= 0) return 1;
+  return Math.max(1, Math.min(5, Math.floor(Math.pow(n, 0.69))));
+}
 /* おじゃまバッファへ追加する。本家Player:receiveはカウントダウンの
    小さい順に挿入し、相殺（cancel）もせり上がり（garbageRelease）も
-   その順に処理するので、readyFrame順を保つ */
+   その順に処理するので、readyFrame順を保つ。
+   表示用にlv・cd0（カウントダウン初期値）・startFrameも持たせる
+   （本家のamount/countdown/cd0/time相当。ルール計算には使わない） */
 function pushPending(p, batch){
+  var nowF = (typeof match !== 'undefined' && match &&
+              isFinite(match.frame)) ? match.frame : 0;
+  if (!isFinite(batch.lv)) batch.lv = attackLv(batch.lines);
+  if (!isFinite(batch.startFrame)) batch.startFrame = nowF;
+  if (!isFinite(batch.cd0))
+    batch.cd0 = Math.max(0, (batch.readyFrame || 0) - batch.startFrame);
   p.pending.push(batch);
   p.pending.sort(function(a, b){
     return (a.readyFrame || 0) - (b.readyFrame || 0);
   });
+}
+/* 本家で相殺・せり上がりしたセグメントはsent=trueになり、
+   20フレームかけて縮んで消える。その表示用ゴーストを積む */
+function pushPendingFx(p, lines, lv){
+  if (!(lines > 0)) return;
+  if (!Array.isArray(p.pendingFx)) p.pendingFx = [];
+  var nowF = (typeof match !== 'undefined' && match &&
+              isFinite(match.frame)) ? match.frame : 0;
+  p.pendingFx.push({ lines:lines, lv:lv || attackLv(lines),
+                     startFrame:nowF });
+  if (p.pendingFx.length > 32)
+    p.pendingFx.splice(0, p.pendingFx.length - 32);
 }
 function spawnPiece(match, p, type){
   refillQueue(p);
@@ -26074,6 +26119,43 @@ function lockPiece(match, p, autoLock){
       pcj.pc ? 150 : (popupKind === 'spin' ||
         popupKind === 'tetris') ? 130 : 115);
   }
+  /* Techmino本家式の盤面中央テキスト（Player:dropのshowText）。
+     消去名（dy-30）・REN（dy+25）・パフェ（dy-80）・追加相殺
+     （dy+53）・送るライン数（dy+80、相殺前の火力）を本家の
+     フォント・スタイル・速度で出す。約1秒で消える */
+  if (cc > 0 || judge.spin){
+    var b3bWasOn = rule !== 'ppt2' && b2bBeforeLock > 800;
+    if (judge.spin && cc > 0){
+      var spinTxt = (b3bWasOn ? 'B2B2B ' : b2bWasOn ? 'B2B ' : '') +
+        cur.type + '-spin ' + techminoClearName(cc);
+      addBonusText(p, spinTxt, -30,
+        b3bWasOn || b2bWasOn ? 35 : 45,
+        b3bWasOn ? 'stretch' : 'spin');
+      if (judge.mini) addBonusText(p, 'Mini', -80, 35, 'appear');
+    } else if (judge.spin){
+      addBonusText(p, cur.type + '-spin', -30, 45, 'appear');
+    } else if (cc >= 4){
+      addBonusText(p,
+        (b3bWasOn ? 'B2B2B ' : b2bWasOn ? 'B2B ' : '') +
+          techminoClearName(cc), -30,
+        b3bWasOn || b2bWasOn ? 50 : 70,
+        b3bWasOn ? 'fly' : b2bWasOn ? 'drive' : 'stretch');
+    } else if (cc > 0){
+      addBonusText(p, techminoClearName(cc), -30, 35, 'appear',
+        (8 - cc) * 0.3);
+    }
+    if (p.combo > 1)
+      addBonusText(p, renBonusText(p.combo), 25,
+        15 + Math.min(p.combo, 15) * 5,
+        p.combo < 10 ? 'appear' : 'flicker');
+    if (pcj.pc) addBonusText(p, 'Perfect Clear', -80, 50, 'flicker');
+    else if (pcj.halfPc)
+      addBonusText(p, 'Half-Perfect Clear', -80, 50, 'fly');
+    if (res.exblock > 0)
+      addBonusText(p, '+' + res.exblock, 53, 20, 'fly');
+    if (res.atk >= 1)
+      addBonusText(p, String(res.atk), 80, 35, 'zoomout');
+  }
   /* 79周目: B2Bが実際に途切れた通常消しは、通常消去音と違う
      下降音＋振動で知らせる（Techminoはカウンタが50未満に落ちた
      ときだけ。パフェ通常消しはB2Bが途切れないので対象外） */
@@ -26105,7 +26187,12 @@ function lockPiece(match, p, autoLock){
   while (cancelBudget > 0 && p.pending.length){
     var take = Math.min(cancelBudget, p.pending[0].lines);
     p.pending[0].lines -= take; cancelBudget -= take; cancelled += take;
-    if (p.pending[0].lines <= 1e-9) p.pending.shift();
+    if (p.pending[0].lines <= 1e-9){
+      /* 本家Player:cancelで丸ごと相殺されたセグメントは
+         sentになって縮みながら消える（部分相殺はそのまま縮む） */
+      pushPendingFx(p, take, p.pending[0].lv);
+      p.pending.shift();
+    }
   }
   if (!p.pending.length) p.garbageHoleCarry = null;
   p.offTotal += cancelled;
@@ -26170,6 +26257,7 @@ function lockPiece(match, p, autoLock){
                          readyFrame:match.frame + garbDelay });
     }
     p.sentTotal += sent;
+    p.lastSentShown = sent; /* 統計パネルの「送った 直近」表示用 */
     if (p !== match.players[0]){
       playSe('attack', sent >= 6 ? { pitch:0.78, vol:1.7 }
         : sent >= 4 ? { pitch:0.9, vol:1.3 } : null);
@@ -26358,6 +26446,8 @@ function insertGarbage(match, p){
     if (total >= cap){ truncated = true; kept.push(b); return; }
     var take = Math.min(rows, cap - total);
     if (take < rows) truncated = true;
+    /* 本家garbageReleaseでせり上がったセグメントは縮んで消える */
+    pushPendingFx(p, take, b.lv);
     batches.push({ rows:take, hole:b.hole });
     total += take;
     b.lines -= take;
@@ -27123,11 +27213,22 @@ function applyOpponentSnapshot(match, msg){
       return b && typeof b.lines === 'number' &&
              isFinite(b.lines) && b.lines > 0;
     }).map(function(b){
-      return { lines:Math.max(1, Math.min(200,
-                 Math.floor(b.lines))),
+      var lines = Math.max(1, Math.min(200, Math.floor(b.lines)));
+      return { lines:lines,
                hole:Math.max(0, Math.min(W - 1, b.hole | 0)),
                readyFrame:match.frame +
-                 Math.max(0, Math.min(3600, b.readyIn | 0)) };
+                 Math.max(0, Math.min(3600, b.readyIn | 0)),
+               /* バーの色・カウントダウン・出現アニメ用
+                  （旧クライアントのスナップショットでは推定） */
+               lv:isFinite(b.lv)
+                 ? Math.max(1, Math.min(5, b.lv | 0))
+                 : attackLv(lines),
+               cd0:isFinite(b.cd0) && b.cd0 > 0
+                 ? Math.max(0, Math.min(3600, b.cd0 | 0))
+                 : Math.max(0, Math.min(3600, b.readyIn | 0)),
+               startFrame:match.frame -
+                 (isFinite(b.age)
+                   ? Math.max(0, Math.min(3600, b.age | 0)) : 999) };
     });
   }
   /* 144周目監査: pendingが無い／壊れたスナップショット（棋譜の
@@ -27149,6 +27250,8 @@ function applyOpponentSnapshot(match, msg){
   if ((match.online || match.replayOnline) &&
       typeof msg.sentTotal === 'number' && isFinite(msg.sentTotal)){
     var sentDelta = (p.sentTotal || 0) - prevSentTotal;
+    if (sentDelta > 0 && sentDelta <= 200)
+      p.lastSentShown = sentDelta; /* 受け／送りパネルの直近 */
     if (sentDelta > 0 && typeof CAST !== 'undefined'){
       if (!match._castBurst) castResetTracking(match);
       if (sentDelta > match._castMaxSent[1])
@@ -27220,6 +27323,7 @@ function applyOpponentSnapshot(match, msg){
       startFrame:match.frame -
         Math.max(0, Math.min(60, Math.floor(Number(msg.clearFx.age)) || 0)) };
   } else p.clearFx = null; /* 144周目監査: 省略・壊れた値でも古いフラッシュを残さない */
+  applyBonusTextsSnapshot(p, msg.bonusTexts, match.frame);
   if (msg.dead) p.dead = true;
 }
 function applyPlayerEvent(match, idx, ev){
@@ -27401,10 +27505,17 @@ function sanitizeReplayData(data){
         return b && typeof b.lines === 'number' &&
                isFinite(b.lines) && b.lines > 0;
       }).map(function(b){
-        return { lines:Math.max(1, Math.min(200,
-                   Math.floor(b.lines))),
+        var clines = Math.max(1, Math.min(200, Math.floor(b.lines)));
+        return { lines:clines,
                  hole:Math.max(0, Math.min(39, b.hole | 0)),
-                 readyIn:Math.max(0, Math.min(3600, b.readyIn | 0)) };
+                 readyIn:Math.max(0, Math.min(3600, b.readyIn | 0)),
+                 lv:isFinite(b.lv) && b.lv > 0
+                   ? Math.max(1, Math.min(5, b.lv | 0))
+                   : attackLv(clines),
+                 cd0:isFinite(b.cd0)
+                   ? Math.max(0, Math.min(3600, b.cd0 | 0)) : 0,
+                 age:isFinite(b.age)
+                   ? Math.max(0, Math.min(3600, b.age | 0)) : 999 };
       });
     ['combo','b2b','pieces','lines','maxRen','atkTotal','sentTotal',
      'offTotal','pcCount'].forEach(function(k){
@@ -27452,6 +27563,21 @@ function sanitizeReplayData(data){
         age:Math.max(0, Math.min(60,
           Math.floor(Number(src.clearFx.age)) || 0)) };
     else out.clearFx = null;
+    if (Array.isArray(src.bonusTexts))
+      out.bonusTexts = src.bonusTexts.slice(0, 12).filter(function(t){
+        return t && typeof t.text === 'string' && t.text;
+      }).map(function(t){
+        return { text:t.text.slice(0, 24),
+          dy:isFinite(t.dy) ? Math.max(-200, Math.min(200, t.dy)) : 0,
+          font:isFinite(t.font)
+            ? Math.max(8, Math.min(120, t.font)) : 35,
+          style:['appear','flicker','zoomout','stretch','spin','fly',
+                 'drive'].indexOf(t.style) >= 0 ? t.style : 'appear',
+          spd:isFinite(t.spd)
+            ? Math.max(0.2, Math.min(5, t.spd)) : 1,
+          age:isFinite(t.age)
+            ? Math.max(0, Math.min(600, t.age)) : 0 };
+      });
     return out;
   }
   function cleanEvents(src){
@@ -31197,13 +31323,18 @@ function computeLayout(availW, availH, fit){
      組み直す。 */
   var nextLeft = typeof DISPLAY_PREFS !== 'undefined' &&
                  DISPLAY_PREFS.nextSide === 'left';
+  /* Techmino本家と同じくおじゃまバッファの縦バーは盤面の右脇
+     （本家は盤面幅300に対してx=303・幅11）。右側のHOLD/NEXT列は
+     バーの分だけ外へ逃がし、盤面・列・ボタンには重ねない */
+  var gaugeW = Math.max(8, cell * 11 / 30);
+  var rightColX = bx + bw + gaugeW + 14;
   OWN = { x:bx, y:by, w:bw, h:bh, cell:cell,
-          holdX:nextLeft ? bx+bw+12 : bx-96, holdY:by+20,
+          holdX:nextLeft ? rightColX : bx-96, holdY:by+20,
           holdW:84, holdH:72,
-          nextX:nextLeft ? bx-88 : bx+bw+12, nextY:by+20, nextW:76,
+          nextX:nextLeft ? bx-88 : rightColX, nextY:by+20, nextW:76,
           nextSlotH:64, nextSide:nextLeft ? 'left' : 'right',
-          gaugeX:bx-10,
-          statsRight:nextLeft ? bx+bw+16 : bx-16,
+          gaugeX:bx+bw+3, gaugeW:gaugeW,
+          statsRight:nextLeft ? bx+bw+gaugeW+18 : bx-16,
           statsAlign:nextLeft ? 'left' : 'right',
           statsTop:by+118 };
   OWN.blockLeft = Math.min(OWN.holdX, OWN.nextX);
@@ -31229,7 +31360,7 @@ function computeLayout(availW, availH, fit){
     var availOppW = mirrored
       ? (STAGE_W - edge0) - (OWN.blockRight + 10)
       : (OWN.blockLeft - 10) - edge0;
-    var widthCap = (availOppW - 15) / (W + 3.2);
+    var widthCap = (availOppW - 16) / (W + 3.2);
     var heightCap = (440 - 48 - 85) / VIS;
     oppCell = Math.min(oppCell,
                        Math.max(oppBase, Math.min(widthCap, heightCap)));
@@ -31239,24 +31370,28 @@ function computeLayout(availW, availH, fit){
   /* 154周目監査: 相手の出現行が名前・HOLD見出しに重ならない
      よう、出現行1段分（セル約12px）だけ盤面を下げる */
   var oy = 48;
-  var blockW = 9 + ow + 6 + sideW; /* ゲージ+盤面+HOLD/NEXT列 */
+  /* 相手側も本家どおり盤面の右脇にバッファバー、その右に
+     HOLD/NEXT列（ミニ盤面ではバー幅を最低7px確保して読めるように） */
+  var oppGaugeW = Math.max(7, oppCell * 11 / 30);
+  var blockW = ow + 3 + oppGaugeW + 6 + sideW; /* 盤面+バー+HOLD/NEXT列 */
   var edge = Math.max(88, 0.072 * STAGE_W + 6);
   var ox, sideX, gaugeX, blockLeft, blockRight;
   if (!mirrored){
     blockLeft = edge;
-    gaugeX = blockLeft;
-    ox = gaugeX + 9;
-    sideX = ox + ow + 6;
+    ox = blockLeft;
+    gaugeX = ox + ow + 3;
+    sideX = gaugeX + oppGaugeW + 6;
     blockRight = sideX + sideW;
   } else {
     blockRight = STAGE_W - edge;
     blockLeft = blockRight - blockW;
-    gaugeX = blockLeft;
-    ox = gaugeX + 9;
-    sideX = ox + ow + 6;
+    ox = blockLeft;
+    gaugeX = ox + ow + 3;
+    sideX = gaugeX + oppGaugeW + 6;
   }
   OPP = { x:ox, y:oy, w:ow, h:oh, cell:oppCell, sideX:sideX,
-          sideW:sideW, gaugeX:gaugeX, mirrored:mirrored,
+          sideW:sideW, gaugeX:gaugeX, gaugeW:oppGaugeW,
+          mirrored:mirrored,
           size:(typeof DISPLAY_PREFS !== 'undefined' &&
                 DISPLAY_PREFS.oppSize) || 'normal',
           blockLeft:blockLeft, blockRight:blockRight };
@@ -32156,7 +32291,21 @@ function statTexts(p, idx){
      分けて返す（atkTxt/atkShortTxtの全文は従来どおり） */
   var atkHeadTxt = '攻撃 ' + atkN;
   var atkShortHeadTxt = '攻撃' + atkN;
+  /* 受け／送りパネル用: 送られてくる合計（切り上げ）と、
+     実際に送った直近・累計（相殺で消えた分は含まない） */
+  var pendRaw = Array.isArray(p.pending)
+    ? p.pending.reduce(function(s, b){
+        var ln = b ? Number(b.lines) : 0;
+        return s + (isFinite(ln) && ln > 0 ? ln : 0);
+      }, 0) : 0;
+  var pendN = Math.min(999, Math.ceil(pendRaw - 1e-9));
+  var sentLastN = statNum(p.lastSentShown, 999);
+  var sentTotalN = statNum(p.sentTotal);
+  var lineInfoTxt = '受ける ' + pendN + '・送った 直近' +
+    (sentLastN > 0 ? '+' + sentLastN : '-') + '・累計' + sentTotalN;
   return { ren:ren, renBonus:renBonus, atkLead:atkLead,
+           pendN:pendN, sentLastN:sentLastN, sentTotalN:sentTotalN,
+           lineInfoTxt:lineInfoTxt,
            renTxt:ren>0 ? ren+' REN' + (renBonus ? ' +'+renBonus : '')
                         : '- REN',
            b2bOn:b2bOn, b2bTxt:b2bTxt, atkTxt:atkTxt,
@@ -32217,6 +32366,203 @@ function b2bPillStyle(p, b2bOn, fontPx){
   /* 375周目: 未発動ピルは小さく薄く（renPillStyleと同じ扱い） */
   return { font:fontPx, bg:thPill.pillBg,
     border:thPill.pillBorder, fg:thPill.pillFg, alpha:0.78 };
+}
+/* 受け／送りパネル: 送られてくるライン数を大きな数字＋色分け
+   （0=薄い、1-3=黄、4-7=橙、8以上=赤）で常時出し、送った
+   ライン数の直近と累計も並べる。自分・相手・観戦の両側で同じ
+   並び（相手側はcompact）。align='right'ならxが右端 */
+function incomingTierColor(pendN){
+  if (pendN >= 8) return '#ff4040';
+  if (pendN >= 4) return '#ff9d5c';
+  if (pendN >= 1) return '#ffd479';
+  return null; /* 0はテーマのdim */
+}
+function drawLineInfoPanel(ctx, st, x, y, align, maxW, compact){
+  var pal = themePalette();
+  var labelPx = compact ? 11.5 : 13.5;
+  var numPx = compact ? 21 : 29;
+  var sentPx = compact ? 12.5 : 15.5;
+  var padX = compact ? 8 : 11;
+  var gap = compact ? 6 : 9;
+  var label = '受ける';
+  var num = String(st.pendN || 0);
+  var sent = '送った 直近' +
+    (st.sentLastN > 0 ? '+' + st.sentLastN : '-') +
+    '・累計' + (st.sentTotalN || 0);
+  function measure(scale){
+    var w = padX * 2 + gap * 2;
+    ctx.font = 'bold ' + labelPx * scale + 'px sans-serif';
+    w += ctx.measureText ? ctx.measureText(label).width
+                         : label.length * labelPx * scale;
+    ctx.font = 'bold ' + numPx * scale + 'px sans-serif';
+    w += ctx.measureText ? ctx.measureText(num).width
+                         : num.length * numPx * scale * 0.6;
+    ctx.font = 'bold ' + sentPx * scale + 'px sans-serif';
+    w += ctx.measureText ? ctx.measureText(sent).width
+                         : sent.length * sentPx * scale * 0.8;
+    return w;
+  }
+  var scale = 1, w = measure(1);
+  if (maxW > 0 && w > maxW){
+    scale = Math.max(0.62, maxW / w);
+    w = measure(scale);
+  }
+  var h = (compact ? 31 : 39) * Math.max(0.8, scale);
+  var px = align === 'right' ? x - w : x;
+  var tier = incomingTierColor(st.pendN || 0);
+  ctx.save();
+  ctx.fillStyle = pal.panelBg;
+  ctx.strokeStyle = tier && (st.pendN || 0) >= 4
+    ? tier : pal.pillBorder;
+  ctx.lineWidth = tier && (st.pendN || 0) >= 8 ? 2.5 : 1.5;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(px, y - h/2, w, h, 9);
+  else ctx.rect(px, y - h/2, w, h);
+  ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  var cx = px + padX;
+  ctx.font = 'bold ' + labelPx * scale + 'px sans-serif';
+  ctx.fillStyle = pal.sub;
+  ctx.fillText(label, cx, y + 1);
+  cx += (ctx.measureText ? ctx.measureText(label).width
+                          : label.length * labelPx * scale) + gap;
+  ctx.font = 'bold ' + numPx * scale + 'px sans-serif';
+  ctx.fillStyle = tier || pal.dim;
+  if (tier && ctx.strokeText){
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(5,8,14,0.55)';
+    ctx.strokeText(num, cx, y + 1);
+  }
+  ctx.fillText(num, cx, y + 1);
+  cx += (ctx.measureText ? ctx.measureText(num).width
+                          : num.length * numPx * scale * 0.6) + gap;
+  ctx.font = 'bold ' + sentPx * scale + 'px sans-serif';
+  ctx.fillStyle = pal.main;
+  ctx.fillText(sent, cx, y + 1);
+  ctx.restore();
+  ctx.textAlign = 'left';
+  return w;
+}
+/* Techmino本家の消去名（lang_ja clear）とREN表記（cmb）。
+   cmbは連続消去の回数で、2回目に「1 REN」、3回目に「2 REN」…
+   11回目「10 REN!」、15回目「14 REN!!」、18回目「17 REN!!!」、
+   21回目以上「MEGAREN」（本家の表そのまま）。
+   ただし4ライン消去だけは本家の「Techrash」でなく「TETRIS」と
+   表示する（スピン4ラインの「T-spin TETRIS」も同じ）。
+   5ライン以上のPentacrash等は本家表記のまま */
+var TECHMINO_CLEAR_NAMES = ['', 'Single', 'Double', 'Triple',
+  'TETRIS', 'Pentacrash', 'Hexacrash', 'Heptacrash', 'Octacrash',
+  'Nonacrash', 'Decacrash'];
+function techminoClearName(cc){
+  return TECHMINO_CLEAR_NAMES[cc] || cc + ' Lines';
+}
+function renBonusText(combo){
+  var ren = combo - 1;
+  if (combo >= 21) return 'MEGAREN';
+  if (ren >= 17) return ren + ' REN!!!';
+  if (ren >= 14) return ren + ' REN!!';
+  if (ren >= 10) return ren + ' REN!';
+  return ren + ' REN';
+}
+/* 本家Player:showText相当。dy/fontは本家の盤面300x600座標系で
+   持ち、描画時に盤面セルへ換算する。寿命は1/spd秒（本家TEXT） */
+function addBonusText(p, text, dy, font, style, spd){
+  if (!p || !text) return;
+  if (!Array.isArray(p.bonusTexts)) p.bonusTexts = [];
+  var nowF = (typeof match !== 'undefined' && match &&
+              isFinite(match.frame)) ? match.frame : 0;
+  p.bonusTexts = p.bonusTexts.filter(function(t){
+    return nowF - t.startFrame < 60 / (t.spd || 1);
+  });
+  p.bonusTexts.push({ text:String(text), dy:dy, font:font,
+    style:style || 'appear', spd:spd || 1, startFrame:nowF });
+  if (p.bonusTexts.length > 12)
+    p.bonusTexts.splice(0, p.bonusTexts.length - 12);
+}
+/* 本家TEXT.draw＋textFXの再現。白文字、出現0.2でフェードイン、
+   0.8からフェードアウト。flickerは明滅、zoomoutは横に少し広がり、
+   stretchは横伸び、spinは回転、flyは横へ流れる、driveは斜体化 */
+function drawBonusTexts(ctx, p, bx, by, bw, bh, cell){
+  if (!p || !Array.isArray(p.bonusTexts) || !p.bonusTexts.length)
+    return;
+  if (typeof match !== 'undefined' && match && match.over) return;
+  var frame = (typeof match !== 'undefined' && match)
+    ? match.frame : 0;
+  var scale = cell / 30;
+  p.bonusTexts = p.bonusTexts.filter(function(t){
+    return frame - t.startFrame < 60 / (t.spd || 1);
+  });
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  p.bonusTexts.forEach(function(t){
+    var c = (frame - t.startFrame) / 60 * (t.spd || 1);
+    if (c < 0 || c > 1) return;
+    var alpha = c < 0.2 ? c * 5 : c < 0.8 ? 1 : 5 - c * 5;
+    if (t.style === 'flicker' && !REDUCED_MOTION)
+      alpha *= 0.5 + Math.random();
+    var fontPx = t.font * scale;
+    ctx.font = 'bold ' + fontPx + 'px sans-serif';
+    if (ctx.measureText){
+      var tw = ctx.measureText(t.text).width;
+      if (tw > bw * 1.12){
+        fontPx *= bw * 1.12 / tw;
+        ctx.font = 'bold ' + fontPx + 'px sans-serif';
+      }
+    }
+    var x = bx + bw / 2;
+    var y = by + bh * (300 + t.dy) / 600;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.translate(x, y);
+    if (!REDUCED_MOTION){
+      if (t.style === 'fly')
+        ctx.translate(Math.pow(c - 0.5, 3) * 300 * scale, 0);
+      else if (t.style === 'stretch')
+        ctx.scale(c < 0.3 ? (0.3 - c) * 1.6 + 1 : 1, 1);
+      else if (t.style === 'zoomout')
+        ctx.scale(Math.sqrt(c) * 0.1 + 1, 1);
+      else if (t.style === 'spin')
+        ctx.rotate(c < 0.3 ? Math.pow(0.3 - c, 2) * 4
+          : c < 0.8 ? 0 : Math.pow(c - 0.8, 2) * -4);
+      else if (t.style === 'drive' && c < 0.3)
+        ctx.transform(1, 0, (0.3 - c) * 2, 1, 0, 0);
+    }
+    ctx.lineWidth = Math.max(2, fontPx / 7);
+    ctx.strokeStyle = 'rgba(5,8,14,0.8)';
+    if (ctx.strokeText) ctx.strokeText(t.text, 0, 0);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(t.text, 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+  ctx.textAlign = 'left';
+}
+/* 友達対戦・棋譜再生でも相手盤面の中央テキストが見えるよう
+   スナップショットへ載せる（旧クライアントは無視する追加項目） */
+function bonusTextsSnapshot(p, frame){
+  if (!p || !Array.isArray(p.bonusTexts)) return [];
+  return p.bonusTexts.slice(-12).map(function(t){
+    return { text:String(t.text).slice(0, 24), dy:t.dy, font:t.font,
+      style:t.style, spd:t.spd,
+      age:Math.max(0, frame - t.startFrame) };
+  });
+}
+function applyBonusTextsSnapshot(p, list, frame){
+  if (!Array.isArray(list)){ p.bonusTexts = []; return; }
+  p.bonusTexts = list.slice(0, 12).filter(function(t){
+    return t && typeof t.text === 'string' && t.text;
+  }).map(function(t){
+    /* 旧バージョンの相手から届いた「Techrash」表示も
+       「TETRIS」に統一する（表示のみ、内部キーは不変） */
+    return { text:t.text.replace(/Techrash/g, 'TETRIS').slice(0, 24),
+      dy:isFinite(t.dy) ? Math.max(-200, Math.min(200, t.dy)) : 0,
+      font:isFinite(t.font) ? Math.max(8, Math.min(120, t.font)) : 35,
+      style:['appear','flicker','zoomout','stretch','spin','fly',
+             'drive'].indexOf(t.style) >= 0 ? t.style : 'appear',
+      spd:isFinite(t.spd) ? Math.max(0.2, Math.min(5, t.spd)) : 1,
+      startFrame:frame - Math.max(0, Math.min(600,
+        isFinite(t.age) ? t.age : 0)) };
+  });
 }
 /* 攻撃ポップアップ: 種別色のピル＋「火力 +N」バッジ。
    相手ミニ盤面でも読めるよう、ミニ側は盤面幅を超えて大きく出す
@@ -32444,11 +32790,29 @@ function drawPopup(ctx, p, bx, by, bw, bh, cell, mini){
   ctx.restore();
   ctx.textAlign = 'left';
 }
-/* pendingゲージ: せり上がり可能（readyFrame経過）分を明るい赤で下に、
-   猶予中（garbageDelay等でまだ上がらない）分を橙で上に分けて描く。
-   35周目: 1段ごとの区切り線、ready大（6段以上）の点滅エッジ、
-   数字バッジの拡大（8段以上）、自分の猶予残り秒表示を追加。
-   数字は合計段数で、背景バッジ付きで盤面に重なっても読める。 */
+/* Techmino本家_drawBufferの再現。盤面右脇の縦バーに、攻撃の
+   かたまりごとに区切られたセグメントを下から積み上げる
+   （高さ=ライン数×1マス）。色は攻撃lvで変わる
+   （attackColor: lv1濃灰→白、lv2灰→白、lv3薄紫→白、
+   lv4薄赤→白、lv5濃緑→水色）。カウントダウン中は下地色の
+   上に白い目盛り線が入り、終了色が上から満ちていく。
+   カウントダウン終了（せり上がり可能）で2色が点滅する。
+   出現時は20fかけて伸び、相殺・せり上がりで消えた分は
+   20fかけて縮む。合計8以上でバーの左（盤面右端）に大きな
+   赤い数字（多いほど大きく点滅、20超で揺れる）。
+   opts={cell, boardRight}。旧呼び出し（optsなし）でも描ける */
+var ATTACK_COLORS = [
+  null,
+  [[112,107,102],[252,250,250]],
+  [[166,159,157],[252,250,250]],
+  [[206,128,242],[252,250,250]],
+  [[237,147,147],[252,250,250]],
+  [[65,66,13],[45,192,224]]
+];
+function attackColorCss(rgb, alpha){
+  return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' +
+    (alpha === undefined ? 1 : alpha) + ')';
+}
 function pendingReadyWaiting(p){
   var ready = 0, waiting = 0, nextReady = Infinity;
   (p.pending || []).forEach(function(b){
@@ -32461,80 +32825,142 @@ function pendingReadyWaiting(p){
   });
   return { ready:ready, waiting:waiting, nextReady:nextReady };
 }
-function drawGauge(ctx, p, gx, by, bh, gw, numSize, own){
-  var pend = pendingTotal(p);
+function drawGauge(ctx, p, gx, by, bh, gw, numSize, own, opts){
+  var frame = (typeof match !== 'undefined' && match &&
+               isFinite(match.frame)) ? match.frame : 0;
+  var cell = (opts && opts.cell) || bh / VIS;
+  var boardRight = (opts && isFinite(opts.boardRight))
+    ? opts.boardRight : gx - 3;
+  var radius = Math.max(1, 2 * cell / 30);
+  function segRect(x, y, w, h){
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, radius);
+    else ctx.rect(x, y, w, h);
+    ctx.fill();
+  }
+  /* 本家に無い薄いトラック（バーの位置と盤面高さの対応用） */
+  ctx.save();
+  ctx.globalAlpha = 0.35;
   ctx.fillStyle = themePalette().track;
   ctx.fillRect(gx, by, gw, bh);
+  ctx.restore();
   ctx.strokeStyle = themePalette().border; ctx.lineWidth = 1;
   ctx.strokeRect(gx, by, gw, bh);
-  if (pend > 0){
-    var rw = pendingReadyWaiting(p);
-    var ready = rw.ready, waiting = Math.max(0, pend - ready);
-    var scale = bh / Math.max(VIS, pend);
-    var readyH = Math.min(bh, ready * scale);
-    var waitH = Math.min(bh - readyH, waiting * scale);
-    if (waitH > 0){
-      ctx.fillStyle = '#c46a1b';
-      ctx.fillRect(gx, by + bh - readyH - waitH, gw, waitH);
-    }
-    if (readyH > 0){
-      ctx.fillStyle = ready >= 6 ? '#ff2e2e' : '#ef4040';
-      ctx.fillRect(gx, by + bh - readyH, gw, readyH);
-    }
-    /* 1段ごとの区切り線（何段溜まっているか数えやすく） */
-    ctx.fillStyle = 'rgba(10,10,16,0.45)';
-    for (var li = 1; li < Math.ceil(pend); li++){
-      var ly = by + bh - li * scale;
-      if (ly <= by + 1) break;
-      ctx.fillRect(gx, ly - 0.5, gw, 1);
-    }
-    /* readyが大きいときは上端エッジを点滅させて警告する
-       （REDUCED_MOTION時は常時点灯） */
-    if (ready >= 6){
-      var pulse = REDUCED_MOTION ? 0.9
-        : 0.55 + 0.45 * Math.sin((match ? match.frame : 0) / 6);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0.25, pulse);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(gx - 1, by + bh - readyH - 2, gw + 2, 3);
-      ctx.restore();
-    }
-    var label = String(Math.ceil(pend));
-    var nSize = pend >= 8 ? numSize + 4 : numSize;
-    ctx.font = 'bold ' + nSize + 'px sans-serif';
-    var tw = ctx.measureText ? ctx.measureText(label).width : nSize;
-    var bw2 = Math.max(tw + 10, gw + 8), bh2 = nSize + 7;
-    /* バッジはゲージ上端の内側（名前・勝率バーと重ならない位置） */
-    var bx2 = gx + gw/2 - bw2/2, by2 = by + 3;
-    ctx.fillStyle = ready > 0 ? 'rgba(160,30,35,0.94)'
-                              : 'rgba(140,80,20,0.94)';
-    ctx.strokeStyle = pend >= 8 ? '#ffffff' : 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = pend >= 8 ? 2 : 1;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(bx2, by2, bw2, bh2, 4);
-    else ctx.rect(bx2, by2, bw2, bh2);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(label, gx+gw/2, by2 + bh2/2 + 0.5);
-    /* 自分の猶予残り（相殺の判断材料）。ready分がある間は出さない */
-    if (own && ready <= 0 && waiting > 0 &&
-        rw.nextReady !== Infinity && match){
-      var secLeft = Math.max(0, (rw.nextReady - match.frame) / 60);
-      if (secLeft <= 5){
-        var sTxt = secLeft.toFixed(1) + '秒';
-        ctx.font = 'bold 13px sans-serif';
-        var sW = (ctx.measureText ? ctx.measureText(sTxt).width : 40) + 10;
-        ctx.fillStyle = 'rgba(140,80,20,0.92)';
-        ctx.beginPath();
-        if (ctx.roundRect)
-          ctx.roundRect(gx + gw/2 - sW/2, by2 + bh2 + 3, sW, 19, 4);
-        else ctx.rect(gx + gw/2 - sW/2, by2 + bh2 + 3, sW, 19);
-        ctx.fill();
-        ctx.fillStyle = '#ffe9b0';
-        ctx.fillText(sTxt, gx + gw/2, by2 + bh2 + 13);
+  var pend = pendingTotal(p);
+  /* 本家atkBufferSum1: 表示用合計は増える時+0.25/f、
+     減る時-0.5/fで実合計へ近づく（大きな数字の大きさ・揺れ用） */
+  if (!isFinite(p.bufferSumShown)) p.bufferSumShown = 0;
+  if (!isFinite(p.bufferShownFrame) || frame < p.bufferShownFrame){
+    p.bufferSumShown = pend;
+    p.bufferShownFrame = frame;
+  } else if (frame > p.bufferShownFrame){
+    var steps = Math.min(600, frame - p.bufferShownFrame);
+    if (p.bufferSumShown < pend)
+      p.bufferSumShown = Math.min(pend, p.bufferSumShown + 0.25 * steps);
+    else if (p.bufferSumShown > pend)
+      p.bufferSumShown = Math.max(pend, p.bufferSumShown - 0.5 * steps);
+    p.bufferShownFrame = frame;
+  }
+  var h = 0, segIdx = 0;
+  /* 消えたセグメント（本家sent）は下側で縮みながら残る */
+  if (Array.isArray(p.pendingFx)){
+    p.pendingFx = p.pendingFx.filter(function(fx){
+      return frame - fx.startFrame < 20;
+    });
+    p.pendingFx.forEach(function(fx){
+      segIdx++;
+      var bar = fx.lines * cell;
+      if (h + bar > bh) bar = bh - h;
+      if (bar <= 0) return;
+      var age = Math.max(0, frame - fx.startFrame);
+      bar = bar * Math.max(0, 20 - age) * 0.05;
+      if (bar > 0){
+        var cols = ATTACK_COLORS[Math.max(1, Math.min(5, fx.lv || 1))];
+        ctx.fillStyle = attackColorCss(cols[0]);
+        segRect(gx, by + bh - h - bar, gw, bar);
+      }
+      h += bar;
+    });
+  }
+  (p.pending || []).forEach(function(b){
+    segIdx++;
+    if (h >= bh) return;
+    var bar = b.lines * cell;
+    if (h + bar > bh) bar = bh - h;
+    var age = isFinite(b.startFrame) ? frame - b.startFrame : 999;
+    if (age < 20)
+      bar = bar * Math.sqrt(Math.max(0, 20 * age)) * 0.05;
+    if (bar > 0){
+      var lv = Math.max(1, Math.min(5,
+        isFinite(b.lv) ? b.lv : attackLv(b.lines)));
+      var cols = ATTACK_COLORS[lv];
+      var top = by + bh - h - bar;
+      var remain = (b.readyFrame || 0) - frame;
+      if (remain > 0){
+        /* カウントダウン中: 下地色＋白目盛り＋終了色が上から満ちる */
+        ctx.fillStyle = attackColorCss(cols[0]);
+        segRect(gx, top, gw, bar);
+        var cd0 = isFinite(b.cd0) && b.cd0 > 0 ? b.cd0
+          : (isFinite(b.startFrame)
+             ? Math.max(1, (b.readyFrame || 0) - b.startFrame)
+             : remain);
+        ctx.fillStyle = '#ffffff';
+        for (var j = 30; j < cd0 - 30; j += 30)
+          ctx.fillRect(gx, top + bar - bar * (j / cd0),
+            gw * 6 / 11, Math.max(1, 2 * cell / 30));
+        var fillH = bar * Math.max(0, Math.min(1, 1 - remain / cd0));
+        if (fillH > 0){
+          ctx.fillStyle = attackColorCss(cols[1]);
+          segRect(gx, top, gw, fillH);
+        }
+      } else {
+        /* せり上がり可能: 2色の点滅警告（本家sin波） */
+        var a = REDUCED_MOTION ? 0
+          : Math.sin((frame / 60 - segIdx) * 30) * 0.5 + 0.5;
+        ctx.fillStyle = attackColorCss([
+          Math.round(cols[0][0] * a + cols[1][0] * (1 - a)),
+          Math.round(cols[0][1] * a + cols[1][1] * (1 - a)),
+          Math.round(cols[0][2] * a + cols[1][2] * (1 - a))]);
+        segRect(gx, top, gw, bar);
+      }
+      /* かたまりの区切り（本家は色の境目だけだが、同じlvが
+         続いても数えられるよう薄い線を1本入れる） */
+      if (h > 0){
+        ctx.fillStyle = 'rgba(10,10,16,0.4)';
+        ctx.fillRect(gx, by + bh - h - 0.5, gw, 1);
       }
     }
+    h += bar;
+  });
+  /* 合計8以上: 大きな赤い数字（本家bufferWarn）。右端を盤面
+     右端の少し内側に置き、上端は積み上がりの高さに合わせる */
+  var sum = p.bufferSumShown;
+  if (sum >= 8 && !(typeof match !== 'undefined' && match && match.over)){
+    var fontPx = 100 * Math.min(0.2 + sum / 50, 1) * cell / 30;
+    var green = REDUCED_MOTION ? 0.45
+      : 0.2 + Math.min(sum * 0.02, 0.8) *
+          (0.5 + 0.5 * Math.sin(frame / 60 * Math.min(sum, 32)));
+    var alpha = Math.min(sum / 30, 0.8);
+    var nx = boardRight - 8 * cell / 30;
+    var ny = Math.max(by + fontPx * 0.42, by + bh - sum * cell);
+    if (sum > 20 && !REDUCED_MOTION){
+      var d = pend - sum;
+      if (d > 0.5){
+        nx += Math.sqrt(d) * (Math.random() - 0.5) * 15 * cell / 30;
+        ny += Math.sqrt(d) * (Math.random() - 0.5) * 15 * cell / 30;
+      }
+    }
+    ctx.save();
+    ctx.font = 'bold ' + fontPx + 'px sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = Math.max(2, fontPx / 9);
+    ctx.strokeStyle = 'rgba(5,8,14,' + Math.min(1, alpha + 0.25) + ')';
+    var numTxt = String(Math.floor(sum));
+    if (ctx.strokeText) ctx.strokeText(numTxt, nx, ny);
+    ctx.fillStyle = 'rgba(255,' + Math.round(green * 255) + ',51,' +
+      alpha + ')';
+    ctx.fillText(numTxt, nx, ny);
+    ctx.restore();
     ctx.textAlign = 'left';
   }
 }
@@ -32864,6 +33290,9 @@ function drawBoardCells(ctx, p, bx, by, cell, mini){
   }
   ctx.restore();
   drawPopup(ctx, p, bx, by, bw, bh, cell, !!mini);
+  /* Techmino本家式の盤面中央テキスト（消去名・REN・送る数）。
+     約1秒で消える短時間表示で、自分の盤面にも出す */
+  drawBonusTexts(ctx, p, bx, by, bw, bh, cell);
 }
 /* 自分の盤面: 中央に大きく。HOLD左・NEXT右（Techmino風）、
    統計はHOLDの下の空きに縦に積む。 */
@@ -32970,12 +33399,11 @@ function drawMainPlayer(ctx, p){
     });
     sy += sh;
   }
-  /* 206周目監査: ゲージの数字・猶予秒バッジは盤面左端に
-     またがる幅なのに盤面より先に描いていたため、盤面背景に
-     右半分が隠れて「12」が「1」、「2.4秒」が「2.4」としか
-     読めなかった。盤面の後に描いてバッジ全体を見せる */
+  /* おじゃまバッファバーは盤面右脇（本家_drawBuffer）。
+     大きな数字は盤面右端に出るため盤面の後に描く */
   drawBoardCells(ctx, p, g.x, g.y, g.cell, false);
-  drawGauge(ctx, p, g.gaugeX, g.y, g.h, 7, 15, true);
+  drawGauge(ctx, p, g.gaugeX, g.y, g.h, g.gaugeW || 11, 15, true,
+    { cell:g.cell, boardRight:g.x + g.w });
   /* 63周目: 自分の積みが危険域（15段以上）に入ったら、相手側と
      同じ破線＋「高さN」バッジを出す（17段以上は赤）。自分の盤面は
      大きいので15段未満では出さず、普段の視界を邪魔しない。
@@ -33058,9 +33486,9 @@ function drawMainPlayer(ctx, p){
   /* 375周目: 発動中のREN/B2Bは大きく、未発動は小さく薄く。
      普段は攻撃数字が主役で、連鎖・B2Bが付いた瞬間だけ
      ピルが前に出る */
-  drawStatPill(ctx, st.renTxt, g.statsRight, g.statsTop+40, sAlign,
+  drawStatPill(ctx, st.renTxt, g.statsRight, g.statsTop+38, sAlign,
     renPillStyle(st.ren, st.ren >= 4 ? 23 : st.ren > 0 ? 21 : 15.5));
-  drawStatPill(ctx, st.b2bTxt, g.statsRight, g.statsTop+76, sAlign,
+  drawStatPill(ctx, st.b2bTxt, g.statsRight, g.statsTop+72, sAlign,
     b2bPillStyle(p, st.b2bOn,
       (match.rule !== 'ppt2' && p.b2b > 800) ? 22
         : st.b2bOn ? 21 : 16.5));
@@ -33094,13 +33522,23 @@ function drawMainPlayer(ctx, p){
     }
     return Math.max(90, maxW);
   }
+  /* 受け／送りパネル（送られてくる数の大きな数字＋色分けと、
+     送った直近・累計）。一人用では相手がいないので出さず、
+     従来の行位置のままにする */
+  var lineShift = match.solo ? 0 : 38;
+  if (!match.solo){
+    var panelY = g.statsTop + (match.spectate ? 106 : 110);
+    drawLineInfoPanel(ctx, st, g.statsRight, panelY, sAlign,
+      ownStatLineMaxW(panelY), false);
+  }
   /* 361周目: 観戦では左AI（主盤面）だけ手数・ライン・think・
      最大REN・時間が1行に詰まり、幅に合わせて縮んで右AIの
      2行表示より読みにくかった。右AIと同じ並び（攻撃行／
      手数・ライン行／think・最大REN・時間行）の3行に揃え、
      行間を少し詰めて大技ポップアップ（cy=398）の手前で
      終わるようにする。観戦以外は従来の2行のまま */
-  var ownAtkY = match.spectate ? g.statsTop + 104 : g.statsTop + 110;
+  var ownAtkY = match.spectate ? g.statsTop + 134
+    : g.statsTop + 110 + lineShift;
   /* 375周目: 攻撃数字を主役サイズで、内訳は小さく補助色 */
   drawAtkStatLine(ctx, st, g.statsRight, ownAtkY, sAlign,
     match.spectate ? 21 : 23, ownStatLineMaxW(ownAtkY));
@@ -33110,17 +33548,17 @@ function drawMainPlayer(ctx, p){
   ctx.fillStyle = themePalette().sub;
   if (match.spectate){
     fitStatFont(ctx, st.rateTxt, 15, false,
-      ownStatLineMaxW(g.statsTop+128));
-    ctx.fillText(st.rateTxt, g.statsRight, g.statsTop+128);
+      ownStatLineMaxW(g.statsTop+154));
+    ctx.fillText(st.rateTxt, g.statsRight, g.statsTop+154);
     /* 375周目: think・最大REN・時間は補助情報として一段薄く */
     ctx.fillStyle = themePalette().dim;
     fitStatFont(ctx, st.thinkTxt, 14, false,
-      ownStatLineMaxW(g.statsTop+152));
-    ctx.fillText(st.thinkTxt, g.statsRight, g.statsTop+152);
+      ownStatLineMaxW(g.statsTop+174));
+    ctx.fillText(st.thinkTxt, g.statsRight, g.statsTop+174);
   } else {
     fitStatFont(ctx, st.line2, 15, false,
-      ownStatLineMaxW(g.statsTop+138));
-    ctx.fillText(st.line2, g.statsRight, g.statsTop+138);
+      ownStatLineMaxW(g.statsTop+138+lineShift));
+    ctx.fillText(st.line2, g.statsRight, g.statsTop+138+lineShift);
   }
   if (DISPLAY_PREFS.finesse && match.finesse && !match.spectate){
     var fin = match.finesse;
@@ -33135,8 +33573,8 @@ function drawMainPlayer(ctx, p){
       : 'フィネス -';
     /* 375周目: フィネスは補助行として攻撃・手数行より一段小さく */
     fitStatFont(ctx, finTxt332, 14, true,
-      ownStatLineMaxW(g.statsTop+166), 11);
-    ctx.fillText(finTxt332, g.statsRight, g.statsTop+166);
+      ownStatLineMaxW(g.statsTop+166+lineShift), 11);
+    ctx.fillText(finTxt332, g.statsRight, g.statsTop+166+lineShift);
   }
   ctx.textAlign = 'left';
 }
@@ -33205,10 +33643,10 @@ function drawOpponent(ctx, p){
       });
     sy += sh;
   }
-  /* 206周目監査: 主盤面と同じく、ミニ盤面でもゲージバッジが
-     盤面背景に隠れないよう盤面の後に描く */
+  /* 相手側も盤面右脇に同じバッファバー（大きな数字は盤面の後） */
   drawBoardCells(ctx, p, g.x, g.y, g.cell, true);
-  drawGauge(ctx, p, g.gaugeX, g.y, g.h, 6, 12, false);
+  drawGauge(ctx, p, g.gaugeX, g.y, g.h, g.gaugeW || 7, 12, false,
+    { cell:g.cell, boardRight:g.x + g.w });
   /* 59周目: 相手の積み高さが危険域に入ったら、最上段に破線と
      「高さN」を出す。ミニ盤面でも押し切れそうか一目で分かる */
   var oppTopY = -1;
@@ -33259,7 +33697,7 @@ function drawOpponent(ctx, p){
      かかるため、短い行に分けてボタンの円の外に収める。 */
   var st = statTexts(p, 1);
   var sx = g.mirrored ? g.blockRight : g.blockLeft;
-  var pillY = g.y + g.h + 17;
+  var pillY = g.y + g.h + 15;
   /* 375周目: 相手側も発動中ピルだけ大きく、未発動は小さく薄く */
   var renFont375 = st.ren >= 4 ? 18 : st.ren > 0 ? 17 : 13.5;
   var b2bFont375 = (match.rule !== 'ppt2' && p.b2b > 800) ? 17.5
@@ -33296,21 +33734,25 @@ function drawOpponent(ctx, p){
     }
     return Math.max(80, maxW);
   }
+  /* 受け／送りパネル（自分側と同じ並びを小さく） */
+  var oppPanelY = g.y + g.h + 44;
+  drawLineInfoPanel(ctx, st, sx, oppPanelY,
+    g.mirrored ? 'right' : 'left', oppStatMaxW(oppPanelY), true);
   /* 375周目: 相手の攻撃数字も主役サイズ、内訳は小さく補助色 */
-  drawAtkStatLine(ctx, st, sx, g.y+g.h+42,
-    g.mirrored ? 'right' : 'left', 17, oppStatMaxW(g.y+g.h+42));
+  drawAtkStatLine(ctx, st, sx, g.y+g.h+70,
+    g.mirrored ? 'right' : 'left', 17, oppStatMaxW(g.y+g.h+70));
   ctx.textAlign = g.mirrored ? 'right' : 'left';
   /* 332周目: 相手の手数・think行も自分側と揃えてsubへ */
   ctx.fillStyle = themePalette().sub;
-  fitStatFont(ctx, st.rateTxt, 13, false, oppStatMaxW(g.y+g.h+61));
-  ctx.fillText(st.rateTxt, sx, g.y+g.h+61);
+  fitStatFont(ctx, st.rateTxt, 13, false, oppStatMaxW(g.y+g.h+89));
+  ctx.fillText(st.rateTxt, sx, g.y+g.h+89);
   /* 155周目: この行が相手統計のthink行。友達対戦ではthinkTxtが
      接続方式（直接／中継）＋遅延になり、ここで無条件に描く
      （主盤面側line2の !online 条件とは別経路）。
      375周目: think・時間は補助情報として手数行より一段薄く */
   ctx.fillStyle = themePalette().dim;
-  fitStatFont(ctx, st.thinkTxt, 12.5, false, oppStatMaxW(g.y+g.h+79));
-  ctx.fillText(st.thinkTxt, sx, g.y+g.h+79);
+  fitStatFont(ctx, st.thinkTxt, 12.5, false, oppStatMaxW(g.y+g.h+107));
+  ctx.fillText(st.thinkTxt, sx, g.y+g.h+107);
   ctx.textAlign = 'left';
 }
 function drawPlayer(ctx, p, idx){
@@ -35877,11 +36319,12 @@ function drawCoach(ctx){
     });
     if (badgeShown354) coachTopLimit += 28;
   }
-  /* 354周目監査: 箱の下端が自分の攻撃行（statsTop+110）の文字
-     上端に触れて、行の頭が箱の縁で切れて見えた。下端は攻撃行の
-     手前（+96）までに収め、収まらない分は優先順位で落とす */
+  /* 354周目監査: 箱の下端が自分の攻撃行の文字上端に触れて、
+     行の頭が箱の縁で切れて見えた。受け／送りパネル
+     （statsTop+110中心）の手前（+86）までに収め、
+     収まらない分は優先順位で落とす */
   var coachBottomLimit354 = Math.min(btnTop - 6,
-    (isFinite(g.statsTop) ? g.statsTop + 96 : btnTop - 6));
+    (isFinite(g.statsTop) ? g.statsTop + 86 : btnTop - 6));
   var maxBoxH = coachBottomLimit354 - coachTopLimit;
   if (maxBoxH < 44){ ctx.restore(); return; }
   /* まず全行が収まる最大の文字サイズを探す（詳細も含めて13px級
@@ -43850,14 +44293,14 @@ var TUTORIAL_STEPS = [
     tip:'コツ: まず盤面を平らに保ち、深い穴を1か所だけ残す形を目指そう。なかなか消せなくても、スキップで次へ進めます（前に消せていれば自動で完了扱いになります）。' },
   /* 71周目: 攻撃の前にゲージの読み方を挟む。読むだけの手順は
      「分かった、次へ」で進み、スキップ扱いにはしない */
-  { id:'gauge', title:'⑧ おじゃまゲージを読もう', confirm:true,
-    goal:'ゲージの赤・橙の意味を読む',
-    desc:'盤面横のゲージは、溜まっているおじゃまの段数です。明るい赤は「次に置いたらせり上がる分（ぷよテト2準拠ではREN中も相殺しきれない分が上がります。Techmino準拠では消去なしで置いたときだけ）」、橙は「まだ猶予がある分」。残り秒数が出ている間は、消去で相殺できます。',
-    tip:'コツ: 赤が増えたら攻撃より相殺が先。ゲージが空なら、安心して攻められます。' },
+  { id:'gauge', title:'⑧ おじゃまバーを読もう', confirm:true,
+    goal:'バーのセグメントと点滅の意味を読む',
+    desc:'盤面右脇の縦バーは、送られてくるおじゃまの予告です。攻撃のかたまりごとに区切られたセグメントが下から積み上がり（高さ=段数）、カウントダウン中は色が上から満ちていきます。点滅し始めたら「次に置くとせり上がる分（ぷよテト2準拠ではREN中も相殺しきれない分が上がります。Techmino準拠では消去なしで置いたときだけ）」。合計8段以上では盤面右端に大きな赤い数字も出ます。統計パネルの「受ける」数字でも合計が読めます。',
+    tip:'コツ: 点滅が増えたら攻撃より相殺が先。バーが空なら、安心して攻められます。' },
   { id:'attack', title:'⑨ 攻撃／相殺しよう',
     goal:'攻撃を送るか、消去で相殺する（前にできていれば自動完了）',
     desc:'2ライン以上・テトリス（4ライン）・Tスピンなどで相手におじゃまを送れます。溜まったおじゃまは、消去で相殺もできます（シングル消しでも相殺には使えます）。',
-    tip:'コツ: 赤いゲージが溜まったら、消去して相殺するのが先決です。送れなくてもスキップで進めます（前に送れていれば自動で完了扱いになります）。' },
+    tip:'コツ: バーの点滅が溜まったら、消去して相殺するのが先決です。送れなくてもスキップで進めます（前に送れていれば自動で完了扱いになります）。' },
   /* 95周目: 火力の内訳と掘りの基本を読んでから終盤へ */
   { id:'power', title:'⑩ 火力の内訳を知ろう', confirm:true,
     goal:'テトリス・Tスピン・REN・B2Bの違いを読む',
@@ -48530,7 +48973,10 @@ function onlineBuildSnapshot(){
     queue:p.queue.slice(0, 10),
     pending:p.pending.map(function(b){
       return { lines:b.lines, hole:b.hole,
-               readyIn:Math.max(0, (b.readyFrame || 0) - match.frame) };
+               readyIn:Math.max(0, (b.readyFrame || 0) - match.frame),
+               lv:b.lv, cd0:b.cd0,
+               age:isFinite(b.startFrame)
+                 ? Math.max(0, match.frame - b.startFrame) : 999 };
     }),
     combo:p.combo, b2b:p.b2b, pieces:p.pieces, lines:p.lines, maxRen:p.maxRen || 0,
     atkTotal:p.atkTotal, sentTotal:p.sentTotal, offTotal:p.offTotal,
@@ -48544,7 +48990,8 @@ function onlineBuildSnapshot(){
     /* 109周目: 消去フラッシュも相手盤面で見えるよう同期する */
     clearFx:p.clearFx ? { rows:p.clearFx.rows.slice(0, 40),
       kind:p.clearFx.kind,
-      age:match.frame - p.clearFx.startFrame } : null
+      age:match.frame - p.clearFx.startFrame } : null,
+    bonusTexts:bonusTextsSnapshot(p, match.frame)
   };
 }
 function onlineSendSnapshot(){
@@ -48599,7 +49046,10 @@ function onlineApplySnapshot(msg){
     queue:(op.queue || []).slice(0, 10),
     pending:(op.pending || []).slice(0, 64).map(function(b){
       return { lines:b.lines, hole:b.hole,
-               readyIn:Math.max(0, (b.readyFrame || 0) - match.frame) };
+               readyIn:Math.max(0, (b.readyFrame || 0) - match.frame),
+               lv:b.lv, cd0:b.cd0,
+               age:isFinite(b.startFrame)
+                 ? Math.max(0, match.frame - b.startFrame) : 999 };
     }),
     combo:op.combo, b2b:op.b2b, pieces:op.pieces, lines:op.lines,
     maxRen:op.maxRen || 0, atkTotal:op.atkTotal,
@@ -48614,7 +49064,8 @@ function onlineApplySnapshot(msg){
       duration:op.hardFx.duration } : null,
     clearFx:op.clearFx ? { rows:op.clearFx.rows.slice(0, 40),
       kind:op.clearFx.kind,
-      age:Math.max(0, match.frame - op.clearFx.startFrame) } : null
+      age:Math.max(0, match.frame - op.clearFx.startFrame) } : null,
+    bonusTexts:bonusTextsSnapshot(op, match.frame)
   };
   recordOpponentEvent(match, [match.frame, 'snap', snap]);
 }
@@ -65200,6 +65651,11 @@ if (typeof module !== 'undefined' && module.exports){
     getPreMatchCopyText:function(){ return preMatchCopyText; },
     restartPrimary:restartPrimary, restartLabels:restartLabels,
     setPopup:setPopup, statTexts:statTexts,
+    attackLv:attackLv, renBonusText:renBonusText,
+    techminoClearName:techminoClearName,
+    addBonusText:addBonusText, drawBonusTexts:drawBonusTexts,
+    drawLineInfoPanel:drawLineInfoPanel,
+    incomingTierColor:incomingTierColor,
     drawAtkStatLine:drawAtkStatLine,
     pendingInfoText:pendingInfoText, attackFlowText:attackFlowText,
     emptyReview:emptyReview, sanitizeReview:sanitizeReview,
