@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- build: cycles-470-472 -->
+<!-- build: cycles-473 -->
 <html lang="ja" data-rot="left">
 <head>
 <meta charset="utf-8">
@@ -722,16 +722,27 @@
     --menu-left: calc(env(safe-area-inset-left, 0px) + 8px);
     --menu-bottom: calc(max(env(safe-area-inset-bottom, 0px),
       var(--bottom-padding, 0px)) + 8px);
+    /* 473周目: ↺再戦ピルはステージ右上。ステージ上辺・右辺に
+       対応する物理safe-area（回転時は辺が入れ替わる） */
+    --reset-top: calc(env(safe-area-inset-top, 0px) + 6px);
+    --reset-right: calc(env(safe-area-inset-right, 0px) + 8px);
   }
   @media (orientation: portrait) {
     html[data-rot="left"] #stageWrap {
       --menu-left: calc(env(safe-area-inset-top, 0px) + 8px);
       --menu-bottom: calc(env(safe-area-inset-left, 0px) + 8px);
+      /* 左倒し: ステージ上辺=物理右辺、ステージ右辺=物理下辺 */
+      --reset-top: calc(env(safe-area-inset-right, 0px) + 6px);
+      --reset-right: calc(max(env(safe-area-inset-bottom, 0px),
+        var(--bottom-padding, 0px)) + 8px);
     }
     html[data-rot="right"] #stageWrap {
       --menu-left: calc(max(env(safe-area-inset-bottom, 0px),
         var(--bottom-padding, 0px)) + 8px);
       --menu-bottom: calc(env(safe-area-inset-right, 0px) + 8px);
+      /* 右倒し: ステージ上辺=物理左辺、ステージ右辺=物理上辺 */
+      --reset-top: calc(env(safe-area-inset-left, 0px) + 6px);
+      --reset-right: calc(env(safe-area-inset-top, 0px) + 8px);
     }
   }
   #btnMenu {
@@ -746,19 +757,21 @@
   /* 対戦中の再戦（リセット）ボタン。キャンバスの↺小ボタン
      （func2、ステージ左上隅）は回転表示で物理画面の上端
      （ステータスバー／Dynamic Islandの下）に来て見えなくなる
-     ため、常時表示のラベル付きボタンを置く。471周目: 以前は
-     ☰メニュー（ステージ左下隅）の隣でソフトボタンの円に
-     被っていたため、移動クラスタ下段（ソフト、中心fx0.18・
-     半径6.05%→右端24.05%）と自分の盤面左端（約39.8%）の間の
-     下部ギャップ（left:27.5%、幅は盤面に届かない11%まで）へ
-     移した。左右反転では反対側ギャップへ鏡像配置する
-     （ソフト左端75.95%の手前、right:27.5%）。☰は左下隅のまま
-     （472周目の新配置でも左／ソフトの円と重ならない）。
+     ため、常時表示のラベル付きボタンを置く。473周目: 翔の指示
+     「再戦ボタンは右上にでも作ればいい」でステージ右上へ置いた
+     （471周目の下部ギャップ配置は廃止。操作ボタンは元の中心へ
+     戻したため下部ギャップはソフト円に被る）。右上は回転クラスタ
+     上段（180度ボタン上端fy約0.42）より上の空きで、盤面・NEXT・
+     HOLD・相手盤面（左上）・操作ボタンに被らない。seed等の隅表示は
+     canvas側でピルの左側に収まるよう右端を逃がし、実況ログは
+     ピル下端（上端6px+高さ42px）より下（top12%以上）から始まる。
+     左右反転では左上へ鏡像配置する（相手盤面・func2小ボタンは
+     右上、seed等の隅表示も右側へ移るため被らない）。
      誤爆防止の2回タップ（func2と同じ）はpressVK経由でそのまま効く */
   #btnStageReset {
     display: block; position: absolute; z-index: 40;
-    left: 27.5%; bottom: var(--menu-bottom, 8px);
-    width: min(96px, 11%); min-height: 48px; padding: 4px 6px;
+    right: var(--reset-right, 8px); top: var(--reset-top, 6px);
+    width: 96px; min-height: 42px; padding: 4px 6px;
     font-size: 15px; font-weight: 700; text-align: center;
     background: rgba(27,33,48,0.78); color: #e8ecf4;
     border: 1px solid rgba(190,202,228,0.75); border-radius: 999px;
@@ -766,13 +779,13 @@
     box-shadow: 0 3px 14px rgba(0,0,0,0.5);
   }
   html[data-vk="mirrored"] #btnStageReset {
-    left: auto; right: 27.5%;
+    right: auto; left: var(--menu-left, 8px);
   }
   #btnStageReset.armed {
     background: rgba(120,24,28,0.92); color: #ffd7d7;
     border-color: #ff8080;
-    /* アーム表示「↺ もう一度」がギャップ幅（11%）に収まる大きさ */
-    font-size: clamp(11px, 1.65cqw, 14px);
+    /* アーム表示「↺ もう一度」がピル幅96pxに収まる大きさ */
+    font-size: 13px;
   }
   body.fit-mode { overflow: hidden; height: 100dvh; overscroll-behavior: none; }
   body.fit-mode #gameRoot {
@@ -11386,7 +11399,7 @@
     （配置はこの端末に保存され、Techmino実機配置／左右反転それぞれ別々に保持。リセットでその配置だけ初期位置に戻ります。
     初期配置はTechmino実機のカスタム配置と同じ十字クラスタ（左が移動・ハード／ソフト、右がホールド・回転）で、
     ボタンの中心位置と大きさは、実際に見えている領域（visualViewport）に対する
-    固定割合（中心は実機スクショの配置感を保ちつつ間隔を広げた割合、直径は長辺の12.1%（小ボタンは6.0%）。中心同士の間隔を直径より広く取ってあるので円同士は重ならず、塗りは薄く透明で輪郭とアイコンが見える程度）です。ブラウザのバナーや
+    固定割合（中心は翔指定の元の割合、直径は長辺の12.1%（小ボタンは6.0%）。斜め隣の円同士は元の配置どおり少し重なりますが、塗りは薄く透明で輪郭とアイコンが見える程度）です。ブラウザのバナーや
     アドレスバーで表示領域が削れても、縦持ち回転表示でも、この割合は変わりません。
     自分の盤面はTechmino実機並みに中央へ大きく置き、高さは表示領域の93%まで
     最大化します（初期はHOLDが盤面左上、NEXTが盤面右に縦列で、
@@ -19116,7 +19129,7 @@ function buildSettingsExport(){
            size:sanitizeCastSize(CAST.size),
            filter:sanitizeCastFilter(CAST.filter) },
     keys:JSON.parse(JSON.stringify(KEY_CUSTOM)),
-    vk:{ layoutVersion:7, preset:vkPreset,
+    vk:{ layoutVersion:8, preset:vkPreset,
          default:JSON.parse(JSON.stringify(vkOverrides.default)),
          mirrored:JSON.parse(JSON.stringify(vkOverrides.mirrored)) },
     rot:rotPref,
@@ -19212,11 +19225,11 @@ function sanitizeKeyCustomImport(src){
 function sanitizeVkImport(src){
   var out = { preset:'default', default:{}, mirrored:{} };
   if (!src || typeof src !== 'object') return out;
-  /* 472周目: layoutVersion 6は471周目の直径縮小版（主10.2%）。
-     直径を元の12.1%へ戻したため、v6のfrは逆比で拡大し直す。
-     v5以下／版なしは元々12.1%時代なのでfrはそのまま。
-     旧初期中心のままの上書きは新初期配置へ移すため捨てる
-     （手動で動かした中心は保持する） */
+  /* 473周目: 操作ボタンを元の中心・直径12.1%へ戻した。
+     layoutVersion 7（472周目の中心を離した配置）の初期中心や
+     6（471周目の直径縮小10.2%）の初期半径のままの上書きは
+     捨てて元の配置に戻し、手動で動かした中心は保持する
+     （vkMigrateOverride473） */
   if (src.preset === 'default' || src.preset === 'mirrored')
     out.preset = src.preset;
   ['default','mirrored'].forEach(function(preset){
@@ -19229,9 +19242,9 @@ function sanitizeVkImport(src){
         return;
       if (!(v.fx >= 0 && v.fx <= 1 && v.fy >= 0 && v.fy <= 1)) return;
       if (!(v.fr >= 0.008 && v.fr <= vkRadiusFracCap(act))) return;
-      var mig472 = vkMigrateOverride472(preset, act, +v.fx, +v.fy,
+      var mig473 = vkMigrateOverride473(preset, act, +v.fx, +v.fy,
                                         +v.fr, src.layoutVersion);
-      if (mig472) out[preset][act] = mig472;
+      if (mig473) out[preset][act] = mig473;
     });
   });
   return out;
@@ -31575,18 +31588,14 @@ var BOARD_X = [612, 1380];
 var OWN = null, OPP = null; /* computeLayoutが埋める盤面ジオメトリ */
 var LAYOUT = { fit:false, btnD:159, clusterCx:324, clusterCy:521,
                blockLeft:524, blockRight:1028, blockTop:42, blockBottom:712 };
-/* 472周目: 翔の指示「ボタンの位置替えたほうがいい」で、471周目の
-   直径縮小（10.2%）をやめて直径12.1%へ戻し、中心位置を離して
-   重なりを解消した。クラスタ中心は移動側fx0.18・回転側fx0.82、
-   横の中心間隔は長辺の10.5%（旧7.65%）、中段fy0.75・上段
-   fy0.555・下段fy0.90。斜め隣の中心距離はアスペクト2.17で
-   長辺の約12.57%（下段側）／約13.8%（上段側）で、直径12.1%に
-   対して約0.47%（1290px幅で約6px）の隙間が残る。アスペクト
-   2.33でも約12.32%で重ならない。小ボタン直径6.02%（半径3.01%）:
-   ポーズ（func1、fx0.625/fy0.89）とホールドの中心距離は
-   アスペクト2.17で約11.1%＞半径和9.06%。下段ボタン下端は
-   fy0.90+半径の短辺比約0.131で画面下端を約3%はみ出す
-   （旧配置も約2%はみ出していた。中心を上げるより間隔を優先） */
+/* 473周目: 翔の指示「操作ボタンの位置元に戻して」で、472周目の
+   中心を離した配置を取り消し、471周目以前の元の中心（翔指定の
+   固定割合）へ戻した。直径は元の12.1%（VK_R_FRAC=0.0605、
+   小ボタン6.02%＝VK_SMALL_R_FRAC=0.0301）のまま。斜め隣の
+   中心距離はアスペクト2.17で長辺の約10.8%で直径12.1%より
+   小さく、円同士は元の配置仕様として少し重なる。下段ボタン
+   下端はfy0.889+半径の短辺比約0.131で画面下端を約2%はみ出す
+   （元の配置でも同じ。元に戻すことを優先） */
 var VK_R_FRAC = 0.0605;         /* 主ボタン半径 = 長辺の6.05%（直径12.1%） */
 var VK_SMALL_R_FRAC = 0.0301;   /* 小ボタン半径（直径6.02%） */
 var VK_DEFS = [
@@ -31595,22 +31604,12 @@ var VK_DEFS = [
   ['rotL','⟲','左回転'], ['rot180','180','180度'],
   ['func1','❚❚','ポーズ'], ['func2','↺','再戦']
 ];
-/* 中心割合 [fx, fy]（横画面基準）。Techmino実機スクショの十字
-   クラスタの配置感を保ちつつ、472周目に中心間隔を広げた。
-   mirroredは移動クラスタ右・回転クラスタ左で、クラスタ内の意味を維持。 */
+/* 中心割合 [fx, fy]（横画面基準）。翔指定の元の固定割合
+   （default: 左14.1/72.3 右29.4/72.3 ハード21.7/55.5
+   ソフト21.7/88.9 ホールド70.6/72.3 右回転85.9/72.3
+   左回転78.2/89.0 180度78.2/55.5 ポーズ65.3/86.1、%画面w/h）。
+   mirroredは元の鏡像（移動クラスタ右・回転クラスタ左）。 */
 var VK_FRAC = {
-  default: { left:[0.075,0.750], right:[0.285,0.750], hard:[0.180,0.555],
-    soft:[0.180,0.900], hold:[0.715,0.750], rotR:[0.925,0.750],
-    rotL:[0.820,0.900], rot180:[0.820,0.555],
-    func1:[0.625,0.890], func2:[0.036,0.078] },
-  mirrored: { left:[0.715,0.750], right:[0.925,0.750], hard:[0.820,0.555],
-    soft:[0.820,0.900], hold:[0.285,0.750], rotR:[0.075,0.750],
-    rotL:[0.180,0.900], rot180:[0.180,0.555],
-    func1:[0.375,0.890], func2:[0.964,0.078] }
-};
-/* 471周目までの旧初期中心（移行判定用）。保存済み上書きがこの
-   中心のままなら手動移動ではなく旧初期配置の残りとみなす */
-var VK_OLD_FRAC472 = {
   default: { left:[0.141,0.723], right:[0.294,0.723], hard:[0.217,0.555],
     soft:[0.217,0.889], hold:[0.706,0.723], rotR:[0.859,0.723],
     rotL:[0.782,0.890], rot180:[0.782,0.555],
@@ -31619,6 +31618,19 @@ var VK_OLD_FRAC472 = {
     soft:[0.783,0.889], hold:[0.294,0.723], rotR:[0.218,0.890],
     rotL:[0.141,0.723], rot180:[0.218,0.555],
     func1:[0.347,0.861], func2:[0.964,0.078] }
+};
+/* 472周目の初期中心（移行判定用）。layoutVersion 7の保存済み
+   上書きがこの中心のままなら手動移動ではなく472初期配置の
+   残りとみなして捨て、元の中心へ戻す */
+var VK_OLD_FRAC473 = {
+  default: { left:[0.075,0.750], right:[0.285,0.750], hard:[0.180,0.555],
+    soft:[0.180,0.900], hold:[0.715,0.750], rotR:[0.925,0.750],
+    rotL:[0.820,0.900], rot180:[0.820,0.555],
+    func1:[0.625,0.890], func2:[0.036,0.078] },
+  mirrored: { left:[0.715,0.750], right:[0.925,0.750], hard:[0.820,0.555],
+    soft:[0.820,0.900], hold:[0.285,0.750], rotR:[0.075,0.750],
+    rotL:[0.180,0.900], rot180:[0.180,0.555],
+    func1:[0.375,0.890], func2:[0.964,0.078] }
 };
 var VK_BASE = { default:[], mirrored:[] };
 function vkBtn(act,x,y,r,icon,label){
@@ -31758,7 +31770,7 @@ function computeLayout(availW, availH, fit){
   BOARD_X = [bx, ox];
   BOARD_Y = by;
   LAYOUT = { fit:!!fit, btnD:2*VK_R_FRAC*STAGE_W,
-    clusterCx:(mirrored?0.82:0.18)*STAGE_W, clusterCy:0.75*STAGE_H,
+    clusterCx:(mirrored?0.783:0.217)*STAGE_W, clusterCy:0.723*STAGE_H,
     blockLeft:OWN.blockLeft, blockRight:OWN.blockRight,
     blockTop:by, blockBottom:by+bh,
     own:{ x:bx, y:by, w:bw, h:bh, cell:cell, heightFrac:bh/STAGE_H },
@@ -31841,23 +31853,33 @@ var vkOverrides = { default:{}, mirrored:{} };
 function vkRadiusFracCap(act){
   return (act === 'func1' || act === 'func2') ? 0.04 : 0.085;
 }
-/* 472周目: 保存済み上書きの移行。layoutVersion 6（471周目の
-   直径縮小版）のfrは逆比で拡大して元の大きさへ戻す（旧初期値
-   0.051/0.0255→0.0605/0.0301、手動編集も相対比を保つ）。
-   v5以下／版なしは元々12.1%時代なのでfrはそのまま。
-   中心が旧初期中心（VK_OLD_FRAC472）のままの上書きは、新初期
-   配置（中心を離した配置）へ移すため捨てる。手動で動かした
-   中心は保持する（その配置で重なるかどうかは手動編集の結果） */
-function vkMigrateOverride472(preset, act, fx, fy, fr, version){
-  if (!(version >= 7)){
-    var old = VK_OLD_FRAC472[preset] && VK_OLD_FRAC472[preset][act];
-    if (old && Math.abs(fx - old[0]) < 0.004 &&
-        Math.abs(fy - old[1]) < 0.004) return null;
-    if (version === 6){
-      var small = (act === 'func1' || act === 'func2');
-      fr = fr * (small ? VK_SMALL_R_FRAC / 0.0255
-                       : VK_R_FRAC / 0.051);
-    }
+/* 473周目: 保存済み上書きの移行（layoutVersion 8）。
+   472周目（v7）の初期中心（VK_OLD_FRAC473）のままの上書きと、
+   元の中心のまま471周目（v6）の縮小半径（主0.051・小0.0255）
+   や元の初期半径のままの上書きは、旧初期値の残りとして捨てて
+   元の配置（VK_FRAC＋直径12.1%）に戻す。手動で動かした中心は
+   保持し、半径は v6 の縮小スケールを逆比で拡大して元の大きさへ
+   戻す（手動で変えた相対比は保つ）。v7で中心だけ手動の上書きに
+   縮小半径が残っていれば元の初期半径へ戻す。v5以下／版なしは
+   元々12.1%時代なので手動中心・半径はそのまま。v8以降は不変 */
+function vkMigrateOverride473(preset, act, fx, fy, fr, version){
+  if (!(version >= 8)){
+    var small = (act === 'func1' || act === 'func2');
+    var origR = small ? VK_SMALL_R_FRAC : VK_R_FRAC;
+    var shrunkR = small ? 0.0255 : 0.051;
+    function near(c){ return c && Math.abs(fx - c[0]) < 0.004 &&
+                             Math.abs(fy - c[1]) < 0.004; }
+    var at472 = version >= 7 &&
+      near(VK_OLD_FRAC473[preset] && VK_OLD_FRAC473[preset][act]);
+    var atOrig = near(VK_FRAC[preset] && VK_FRAC[preset][act]);
+    if (at472) return null;
+    /* 半径の初期値判定はボタン編集スライダーの1刻み（直径0.1%
+       ＝半径0.0005）より狭くし、手動リサイズを巻き込まない */
+    if (atOrig && (Math.abs(fr - shrunkR) < 0.0002 ||
+                   Math.abs(fr - origR) < 0.0002)) return null;
+    if (version === 6) fr = fr * (origR / shrunkR);
+    else if (version >= 7 && Math.abs(fr - shrunkR) < 0.0002)
+      fr = origR;
   }
   return { fx:fx, fy:fy, fr:Math.min(fr, vkRadiusFracCap(act)) };
 }
@@ -31880,7 +31902,7 @@ function applyVKOverrides(base, preset){
     var data = JSON.parse(raw);
     if (data && (data.preset==='default' || data.preset==='mirrored'))
       vkPreset = data.preset;
-    var migrated = !data || data.layoutVersion !== 7;
+    var migrated = !data || data.layoutVersion !== 8;
     ['default','mirrored'].forEach(function(preset){
       var src = data && data[preset];
       if (!src || typeof src !== 'object') return;
@@ -31890,8 +31912,9 @@ function applyVKOverrides(base, preset){
         var v = src[act];
         if (!v) return;
         var fx, fy, fr;
-        if ((data.layoutVersion === 7 || data.layoutVersion === 6 ||
-             data.layoutVersion === 5 || data.layoutVersion === 4) &&
+        if ((data.layoutVersion === 8 || data.layoutVersion === 7 ||
+             data.layoutVersion === 6 || data.layoutVersion === 5 ||
+             data.layoutVersion === 4) &&
             isFinite(v.fx) && isFinite(v.fy) && isFinite(v.fr)){
           fx = +v.fx; fy = +v.fy;
           /* v4はfrが短辺（720）比だった。長辺比へは1560基準で換算する */
@@ -31912,10 +31935,11 @@ function applyVKOverrides(base, preset){
         } else return;
         if (!(fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1)) return;
         if (!(fr >= 0.008 && fr <= vkRadiusFracCap(act))) return;
-        /* 472周目: v6の縮小frを戻し、旧初期中心の上書きは捨てる */
-        var mig472 = vkMigrateOverride472(preset, act, fx, fy, fr,
+        /* 473周目: 472初期中心・471縮小半径の旧初期上書きは
+           捨てて元の配置へ戻し、手動中心は保持する */
+        var mig473 = vkMigrateOverride473(preset, act, fx, fy, fr,
                                           data.layoutVersion);
-        if (mig472) vkOverrides[preset][act] = mig472;
+        if (mig473) vkOverrides[preset][act] = mig473;
       });
     });
     if (migrated) saveVK();
@@ -31924,7 +31948,7 @@ function applyVKOverrides(base, preset){
 function saveVK(){
   try {
     TB_STORE.setItem(VK_LS_KEY, JSON.stringify({
-      layoutVersion: 7,
+      layoutVersion: 8,
       preset: vkPreset, default: vkOverrides.default, mirrored: vkOverrides.mirrored }));
   } catch(e){}
 }
@@ -36847,7 +36871,12 @@ function render(ctx, forImage){ /* forImage: 画像保存用（ボタン・ポ�
   function cornerText(txt, y, bold, color){
     if (!txt) return;
     var mirrored = OPP && OPP.mirrored;
-    var edge = Math.max(16, 0.07 * STAGE_W);
+    /* 473周目: ↺再戦ピルが右上（左右反転時は左上）にあるため、
+       seed等の隅表示はピルの横幅分だけ内側で終わらせる。
+       ピルはDOM 96px幅＋余白で、ステージ換算では長辺の約8.5%
+       （アスペクト2.17・画面幅1290pxで104px=8.1%）。隅表示の
+       行（y22〜94）はピルの高さ帯と重なるため横で逃がす */
+    var edge = Math.max(16, 0.095 * STAGE_W);
     var avail = mirrored
       ? (OWN ? OWN.blockLeft - 12 : STAGE_W / 2) - edge
       : (STAGE_W - edge) - (OWN ? OWN.blockRight + 12 : STAGE_W / 2);
